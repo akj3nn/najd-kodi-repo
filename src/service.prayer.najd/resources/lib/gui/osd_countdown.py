@@ -205,9 +205,9 @@ class OsdCountdown(object):
             self.style, self._last = style, None
         prop = STYLES[style][0]
         if not enabled or not upcoming or not xbmc.Player().isPlayingVideo():
-            if self._last is not None:
+            if self._last != '':
                 home.clearProperty(prop)   # empty text hides any attached copy
-                self._last = None
+                self._last = ''
             return
         key, dt = upcoming
         text = look_text(look, key, dt, max(0, int((dt - datetime.now()).total_seconds())))
@@ -303,9 +303,9 @@ class HomeBadge(object):
     def update(self, enabled, upcoming):
         home = xbmcgui.Window(HOME_WINDOW)
         if not enabled or not upcoming:
-            if self._last is not None:
-                home.clearProperty(HOME_PROP)
-                self._last = None
+            if self._last != '':
+                home.clearProperty(HOME_PROP)   # also clears a value left by an older run
+                self._last = ''
             return
         key, dt = upcoming
         total = max(0, int((dt - datetime.now()).total_seconds()))

@@ -11,19 +11,37 @@ from resources.lib.services.scheduler import Scheduler
 from resources.lib.gui.osd_countdown import OsdCountdown, HomeBadge
 
 TICK_EVERY = 15  # seconds between prayer-time checks
+RELOAD_EVERY = 10  # seconds: re-read the settings even if Kodi sends no change notice
+
+
+class _Monitor(xbmc.Monitor):
+    """Kodi tells a running service when its settings were saved; a long-lived
+    xbmcaddon.Addon() may keep the old values, so a fresh one is made then."""
+    changed = False
+
+    def onSettingsChanged(self):
+        self.changed = True
 
 
 def main():
-    addon=xbmcaddon.Addon(); monitor=xbmc.Monitor()
+    addon=xbmcaddon.Addon(); monitor=_Monitor()
     profile=xbmcvfs.translatePath(addon.getAddonInfo('profile'))
     addon_path=addon.getAddonInfo('path')
     scheduler=Scheduler(addon,profile,xbmc,__import__('xbmcgui'),addon_path)
     osd=OsdCountdown(addon_path)
     badge=HomeBadge(addon_path)
     xbmc.log('[NajdPrayer] service started',xbmc.LOGINFO)
-    last_tick=0.0; upcoming=None; last_next=0.0
+    last_tick=0.0; upcoming=None; last_next=0.0; last_reload=time.time()
     while not monitor.abortRequested():
         now=time.time()
+        if monitor.changed or now-last_reload >= RELOAD_EVERY:
+            if monitor.changed:
+                upcoming=None   # the city or the times may have changed too
+            monitor.changed=False; last_reload=now
+            try:
+                addon=xbmcaddon.Addon(); scheduler.addon=addon
+            except Exception as exc:
+                xbmc.log('[NajdPrayer] settings reload failed: %s'%exc,xbmc.LOGERROR)
         if now-last_tick >= TICK_EVERY:
             last_tick=now
             try: scheduler.tick()

@@ -73,9 +73,11 @@ class Scheduler(object):
     def _publish_properties(self, now, data):
         """Expose the next prayer to the Home window so skins can show it next to the
         Kodi clock. Not every skin reads these, so the feature is best-effort."""
-        if self._s('show_clock_widget','true') != 'true':
-            return
         win=self.xbmcgui.Window(10000)  # Home
+        if self._s('show_clock_widget','true') != 'true':
+            for p in ('Next','NextName','NextTime','Remaining'):
+                win.clearProperty('NajdPrayer.'+p)   # a skin may still be showing them
+            return
         upcoming=None
         for k in ('fajr','sunrise','dhuhr','asr','maghrib','isha'):
             dt=as_datetime(now.date(),data.get(k))
