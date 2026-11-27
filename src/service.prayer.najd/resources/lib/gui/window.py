@@ -109,12 +109,14 @@ def _period(data, day, now):
     t = {k: as_datetime(day, data.get(k)) for k in ORDER}
     if t['fajr'] and now < t['fajr']:
         return 'night'
-    if t['sunrise'] and now < t['sunrise']:
-        return 'dawn'
+    if t['sunrise'] and now < t['sunrise'] + timedelta(minutes=40):
+        return 'dawn'          # the warm sky lasts a while after the sun is up
     if t['asr'] and now < t['asr']:
         return 'day'
-    if t['maghrib'] and now < t['maghrib']:
+    if t['maghrib'] and now < t['maghrib'] - timedelta(minutes=30):
         return 'afternoon'
+    if t['maghrib'] and now < t['maghrib']:
+        return 'sunset'        # the last half hour before the sun sets
     if t['isha'] and now < t['isha']:
         return 'sunset'
     return 'night'

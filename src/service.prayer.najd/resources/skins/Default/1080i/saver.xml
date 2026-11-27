@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+<animation type="WindowOpen" reversible="false"><effect type="fade" start="0" end="100" time="1200"/></animation>
+<controls>
+<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>modern/bg_$INFO[Window.Property(NajdSaver.Period)].jpg</texture><fadetime>2000</fadetime></control>
+<control type="group"><visible>String.IsEqual(Window.Property(NajdSaver.Stars),true)</visible><animation effect="fade" time="3000">VisibleChange</animation>
+<control type="image"><left>0</left><top>0</top><width>1920</width><height>760</height><texture>modern/stars_0.png</texture><animation effect="fade" start="100" end="25" time="2300" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation></control>
+<control type="image"><left>0</left><top>0</top><width>1920</width><height>760</height><texture>modern/stars_1.png</texture><animation effect="fade" start="100" end="45" time="3700" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation></control>
+<control type="image"><left>0</left><top>0</top><width>1920</width><height>760</height><texture>modern/stars_2.png</texture><animation effect="fade" start="100" end="15" time="5300" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation></control>
+</control>
+<control type="image" id="30"><left>-2000</left><top>-2000</top><width>440</width><height>240</height><texture>modern/shooting.png</texture></control>
+<control type="image" id="19"><left>-2000</left><top>-2000</top><width>700</width><height>700</height><texture>modern/sunglow.png</texture><colordiffuse>00FFFFFF</colordiffuse><visible>String.StartsWith(Window.Property(NajdSaver.Sky),sun)</visible><animation effect="fade" start="80" end="100" time="5000" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation></control>
+<control type="image" id="20"><left>-2000</left><top>-2000</top><width>600</width><height>600</height><texture>modern/$INFO[Window.Property(NajdSaver.Sky)].png</texture><fadetime>4000</fadetime><visible>String.StartsWith(Window.Property(NajdSaver.Sky),sun)</visible></control>
+<control type="image" id="21"><left>-2000</left><top>-2000</top><width>300</width><height>300</height><texture>modern/moon_$INFO[Window.Property(NajdSaver.Moon)].png</texture><fadetime>3000</fadetime><visible>!String.IsEmpty(Window.Property(NajdSaver.Moon))</visible></control>
+<control type="group" id="100"><left>0</left><top>0</top>
+<control type="group"><visible>String.IsEqual(Window.Property(NajdSaver.Style),0)</visible>
+<control type="group"><top>320</top>
+<control type="label"><left>495</left><top>0</top><width>130</width><height>230</height><font>font45</font><textcolor>B3D6DEF5</textcolor><align>right</align><aligny>center</aligny><label>$INFO[Window.Property(NajdSaver.AmPm)]</label></control>
+<control type="image"><left>649</left><top>0</top><width>176</width><height>230</height><texture>modern/dt_$INFO[Window.Property(NajdSaver.k0)].png</texture></control>
+<control type="image"><left>825</left><top>0</top><width>176</width><height>230</height><texture>modern/dt_$INFO[Window.Property(NajdSaver.k1)].png</texture></control>
+<control type="image"><left>1001</left><top>0</top><width>71</width><height>230</height><texture>modern/dt_$INFO[Window.Property(NajdSaver.k2)].png</texture></control>
+<control type="image"><left>1072</left><top>0</top><width>176</width><height>230</height><texture>modern/dt_$INFO[Window.Property(NajdSaver.k3)].png</texture></control>
+<control type="image"><left>1248</left><top>0</top><width>176</width><height>230</height><texture>modern/dt_$INFO[Window.Property(NajdSaver.k4)].png</texture></control>
+</control>
+<control type="label"><left>160</left><top>590</top><width>1600</width><height>70</height><font>font45</font><textcolor>E6FFFFFF</textcolor><align>center</align><aligny>center</aligny><label>$INFO[Window.Property(NajdSaver.NextLine)]</label></control>
+<control type="label"><left>160</left><top>668</top><width>1600</width><height>50</height><font>font14</font><textcolor>B3D6DEF5</textcolor><align>center</align><aligny>center</aligny><label>$INFO[Window.Property(NajdSaver.Date)]</label></control>
+</control>
+<control type="group"><visible>String.IsEqual(Window.Property(NajdSaver.Style),1)</visible>
+<control type="label"><left>160</left><top>250</top><width>1600</width><height>50</height><font>font14</font><textcolor>FFFFD27A</textcolor><align>center</align><aligny>center</aligny><label>$INFO[Window.Property(NajdSaver.Lead)]</label></control>
+<control type="image"><left>460</left><top>300</top><width>1000</width><height>200</height><texture>modern/nm_$INFO[Window.Property(NajdSaver.NextKey)].png</texture><aspectratio align="center">keep</aspectratio></control>
+<control type="group"><top>530</top>
+<control type="image"><left>578</left><top>0</top><width>112</width><height>150</height><texture>modern/dg_$INFO[Window.Property(NajdSaver.c0)].png</texture></control>
+<control type="image"><left>690</left><top>0</top><width>112</width><height>150</height><texture>modern/dg_$INFO[Window.Property(NajdSaver.c1)].png</texture></control>
+<control type="image"><left>802</left><top>0</top><width>46</width><height>150</height><texture>modern/dg_$INFO[Window.Property(NajdSaver.c2)].png</texture></control>
+<control type="image"><left>848</left><top>0</top><width>112</width><height>150</height><texture>modern/dg_$INFO[Window.Property(NajdSaver.c3)].png</texture></control>
+<control type="image"><left>960</left><top>0</top><width>112</width><height>150</height><texture>modern/dg_$INFO[Window.Property(NajdSaver.c4)].png</texture></control>
+<control type="image"><left>1072</left><top>0</top><width>46</width><height>150</height><texture>modern/dg_$INFO[Window.Property(NajdSaver.c5)].png</texture></control>
+<control type="image"><left>1118</left><top>0</top><width>112</width><height>150</height><texture>modern/dg_$INFO[Window.Property(NajdSaver.c6)].png</texture></control>
+<control type="image"><left>1230</left><top>0</top><width>112</width><height>150</height><texture>modern/dg_$INFO[Window.Property(NajdSaver.c7)].png</texture></control>
+</control>
+<control type="label"><left>160</left><top>700</top><width>1600</width><height>50</height><font>font14</font><textcolor>B3D6DEF5</textcolor><align>center</align><aligny>center</aligny><label>$INFO[Window.Property(NajdSaver.Date)]</label></control>
+</control>
+<control type="group"><visible>String.IsEqual(Window.Property(NajdSaver.Style),2)</visible>
+<control type="group"><top>360</top>
+<control type="label"><left>495</left><top>0</top><width>130</width><height>230</height><font>font45</font><textcolor>B3D6DEF5</textcolor><align>right</align><aligny>center</aligny><label>$INFO[Window.Property(NajdSaver.AmPm)]</label></control>
+<control type="image"><left>649</left><top>0</top><width>176</width><height>230</height><texture>modern/dt_$INFO[Window.Property(NajdSaver.k0)].png</texture></control>
+<control type="image"><left>825</left><top>0</top><width>176</width><height>230</height><texture>modern/dt_$INFO[Window.Property(NajdSaver.k1)].png</texture></control>
+<control type="image"><left>1001</left><top>0</top><width>71</width><height>230</height><texture>modern/dt_$INFO[Window.Property(NajdSaver.k2)].png</texture></control>
+<control type="image"><left>1072</left><top>0</top><width>176</width><height>230</height><texture>modern/dt_$INFO[Window.Property(NajdSaver.k3)].png</texture></control>
+<control type="image"><left>1248</left><top>0</top><width>176</width><height>230</height><texture>modern/dt_$INFO[Window.Property(NajdSaver.k4)].png</texture></control>
+</control>
+<control type="label"><left>160</left><top>630</top><width>1600</width><height>50</height><font>font14</font><textcolor>B3D6DEF5</textcolor><align>center</align><aligny>center</aligny><label>$INFO[Window.Property(NajdSaver.Date)]</label></control>
+</control>
+</control>
+<control type="image" id="900"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>white.png</texture><colordiffuse>00000000</colordiffuse></control>
+<control type="group"><visible>String.IsEqual(Window.Property(NajdSaver.Adjust),true)</visible>
+<control type="image"><left>610</left><top>880</top><width>700</width><height>150</height><texture border="32">modern/glass_dark.png</texture></control>
+<control type="label"><left>610</left><top>892</top><width>700</width><height>60</height><font>font45</font><textcolor>FFFFFFFF</textcolor><align>center</align><aligny>center</aligny><label>السطوع  $INFO[Window.Property(NajdSaver.Level)] بالمئة</label></control>
+<control type="image"><left>680</left><top>962</top><width>560</width><height>8</height><texture>modern/bar.png</texture><colordiffuse>40FFFFFF</colordiffuse></control>
+<control type="image" id="901"><left>680</left><top>962</top><width>560</width><height>8</height><texture>modern/bar.png</texture><colordiffuse>FFFFD27A</colordiffuse></control>
+<control type="label"><left>610</left><top>978</top><width>700</width><height>44</height><font>font13</font><textcolor>B3D6DEF5</textcolor><align>center</align><aligny>center</aligny><label>الأعلى والأسفل للتغيير   •   موافق للحفظ   •   رجوع للإلغاء</label></control>
+</control>
+</controls>
+</window>

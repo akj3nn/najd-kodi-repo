@@ -173,5 +173,38 @@
       </setting>
       </group>
     </category>
+    <category id="screensaver" label="32064" help="">
+      <group id="1">
+      <setting id="ss_style" type="integer" label="32065">
+        <level>0</level><default>0</default>
+        <constraints><options><option label="32066">0</option><option label="32067">1</option><option label="32068">2</option></options></constraints>
+        <control type="list" format="integer"><heading>32065</heading></control>
+      </setting>
+      <setting id="ss_sun" type="boolean" label="32069">
+        <level>0</level><default>true</default>
+        <control type="toggle"/>
+      </setting>
+      <setting id="ss_level" type="integer" label="32070">
+        <level>0</level><default>100</default>
+        <constraints><minimum>10</minimum><step>5</step><maximum>100</maximum></constraints>
+        <control type="slider" format="percentage"><popup>false</popup></control>
+      </setting>
+      <setting id="ss_adjust" type="action" label="32077">
+        <level>0</level><data>RunScript(service.prayer.najd,adjust_screensaver)</data>
+        <constraints><allowempty>true</allowempty></constraints>
+        <control type="button" format="action"/>
+      </setting>
+      <setting id="ss_set" type="action" label="32075">
+        <level>0</level><data>RunScript(service.prayer.najd,set_screensaver)</data>
+        <constraints><allowempty>true</allowempty></constraints>
+        <control type="button" format="action"/>
+      </setting>
+      <setting id="ss_preview" type="action" label="32076">
+        <level>0</level><data>RunScript(service.prayer.najd,preview_screensaver)</data>
+        <constraints><allowempty>true</allowempty></constraints>
+        <control type="button" format="action"/>
+      </setting>
+      </group>
+    </category>
   </section>
 </settings>

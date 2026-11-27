@@ -66,7 +66,24 @@ def plugin_widget():
     xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
 
 
+def screensaver_action(what):
+    """From the settings: make this add-on Kodi's screensaver, or preview it now."""
+    if what == 'set_screensaver':
+        import json
+        res = xbmc.executeJSONRPC(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'Settings.SetSettingValue',
+                                              'params': {'setting': 'screensaver.mode', 'value': 'service.prayer.najd'}}))
+        ok = '"result":true' in res.replace(' ', '')
+        xbmcgui.Dialog().notification('مواقيت نجد', 'أصبحت شاشة التوقف «مواقيت نجد»' if ok else 'تعذّر تغيير شاشة التوقف',
+                                      ADDON.getAddonInfo('icon'), 4000)
+    elif what in ('preview_screensaver', 'adjust_screensaver'):
+        from resources.lib.gui.saver import run
+        run(adjust=(what == 'adjust_screensaver'))
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] in ('set_screensaver', 'preview_screensaver', 'adjust_screensaver'):
+        screensaver_action(sys.argv[1])
+        return
     if HANDLE >= 0 and len(sys.argv) > 2:
         q = urllib.parse.parse_qs(sys.argv[2].lstrip('?'))
         action = q.get('action', ['widget'])[0]

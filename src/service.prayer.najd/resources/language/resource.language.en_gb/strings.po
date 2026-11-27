@@ -229,3 +229,47 @@ msgstr ""
 msgctxt "#32057"
 msgid "بالتناوب: وقت الصلاة ثم العدّاد كل 6 ثوانٍ"
 msgstr ""
+
+msgctxt "#32064"
+msgid "شاشة التوقف"
+msgstr ""
+
+msgctxt "#32065"
+msgid "ما يظهر في وسط الشاشة"
+msgstr ""
+
+msgctxt "#32066"
+msgid "الساعة والصلاة القادمة"
+msgstr ""
+
+msgctxt "#32067"
+msgid "الصلاة القادمة مع العدّاد"
+msgstr ""
+
+msgctxt "#32068"
+msgid "الساعة فقط"
+msgstr ""
+
+msgctxt "#32069"
+msgid "شمس وقمر يتحركان مع الوقت"
+msgstr ""
+
+msgctxt "#32070"
+msgid "سطوع شاشة التوقف"
+msgstr ""
+
+
+
+
+
+msgctxt "#32075"
+msgid "اجعل «مواقيت نجد» شاشة التوقف في كودي"
+msgstr ""
+
+msgctxt "#32076"
+msgid "تجربة شاشة التوقف الآن"
+msgstr ""
+
+msgctxt "#32077"
+msgid "ضبط السطوع مع المعاينة"
+msgstr ""
