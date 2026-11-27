@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addons>
+<addon id="repository.najd" name="مستودع نجد" version="1.0.0" provider-name="علي">
+  <extension point="xbmc.addon.repository" name="مستودع نجد">
+    <dir>
+      <info compressed="false">https://raw.githubusercontent.com/akj3nn/najd-kodi-repo/main/repo/addons.xml</info>
+      <checksum>https://raw.githubusercontent.com/akj3nn/najd-kodi-repo/main/repo/addons.xml.md5</checksum>
+      <datadir zip="true">https://raw.githubusercontent.com/akj3nn/najd-kodi-repo/main/repo/</datadir>
+      <hashes>false</hashes>
+    </dir>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="ar_SA">مستودع إضافات نجد لكودي</summary>
+    <summary lang="en_GB">مستودع إضافات نجد لكودي</summary>
+    <description lang="ar_SA">يثبّت إضافات نجد ويحدّثها تلقائياً عند صدور نسخة جديدة.</description>
+    <description lang="en_GB">يثبّت إضافات نجد ويحدّثها تلقائياً عند صدور نسخة جديدة.</description>
+    <platform>all</platform>
+    <assets><icon>icon.png</icon></assets>
+  </extension>
+</addon>
+
+<addon id="service.prayer.najd" name="مواقيت نجد للصلاة" version="1.3.1" provider-name="Najd Prayer">
+  <requires><import addon="xbmc.python" version="3.0.1"/></requires>
+  <extension point="xbmc.service" library="service.py"/>
+  <extension point="xbmc.python.script" library="default.py"><provides>executable</provides></extension>
+  <extension point="xbmc.python.pluginsource" library="default.py"><provides>audio video</provides></extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="ar_SA">مواقيت الصلاة والأذان والتنبيهات</summary>
+    <summary lang="en_GB">مواقيت الصلاة والأذان والتنبيهات</summary>
+    <description lang="ar_SA">إضافة لحساب مواقيت الصلاة داخل كودي بدون إنترنت، مع لوحة مواقيت، وأذان مدمج، وتنبيه وقت الصلاة، وعدّاد للصلاة القادمة فوق الفيلم.</description>
+    <description lang="en_GB">إضافة لحساب مواقيت الصلاة داخل كودي بدون إنترنت، مع لوحة مواقيت، وأذان مدمج، وتنبيه وقت الصلاة، وعدّاد للصلاة القادمة فوق الفيلم.</description>
+    <platform>all</platform><license>MIT</license><assets><icon>icon.png</icon></assets>
+  </extension>
+</addon>
+</addons>
