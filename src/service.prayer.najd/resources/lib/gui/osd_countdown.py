@@ -110,6 +110,21 @@ def _skin_info():
         return '', '', 1920, 1080
 
 
+def _coords():
+    """Width and height of the skin's coordinate space as Kodi is running it now.
+    Kodi picks the skin resolution that fits the screen shape (1920, 1728, 1620... wide),
+    so the default one in addon.xml is not always the one in use."""
+    try:
+        w = xbmcgui.Window(HOME_WINDOW)
+        sw, sh = int(w.getWidth()), int(w.getHeight())
+        if sw > 0 and sh > 0:
+            return sw, sh
+    except Exception:
+        pass
+    _p, _r, sw, sh = _skin_info()
+    return sw, sh
+
+
 def _window_origin(skin_path, res_folder, filename):
     """Window-level offset of a skin window (controls we add are relative to it)."""
     try:
@@ -147,8 +162,10 @@ class OsdCountdown(object):
     def _layout(self):
         skin_dir = xbmc.getSkinDir()
         if (skin_dir, self.style) != self._skin:
-            path, res, sw, sh = _skin_info()
-            sx, sy = sw / 1920.0, sh / 1080.0
+            path, res, _w, _h = _skin_info()
+            sw, sh = _coords()
+            sy = sh / 1080.0
+            sx = sy                       # keep the pill's proportions on any screen shape
             w, h = int(STYLES[self.style][1] * sx), int(BOX_H * sy)
             self._geom = (int((sw - w) / 2), int(TOP * sy), w, h)
             self._origins = {wid: _window_origin(path, res, f) for wid, f, _c in TARGETS}
@@ -241,7 +258,12 @@ class OsdCountdown(object):
 # ---------------------------------------------------------------------------
 HOME_WINDOW = 10000
 HOME_PROP = 'NajdPrayer.HomeBadge'
-HOME_RIGHT, HOME_TOP, HOME_H = 1600, 16, 36     # right edge of the item, top, height
+# The badge sits left of the skin's top-right status icons (Arctic Fuse: CPU, RAM, network),
+# measured from the window's right edge so it holds on any screen shape.
+HOME_FROM_RIGHT = 80 + 15        # Arctic Fuse: header margin + the icons' own margin
+HOME_STATS_W = 235               # room for those icons with their values (e.g. 100°C 100%)
+HOME_STATS_GAP = 18
+HOME_TOP, HOME_H = 16, 36
 HOME_ICON, HOME_GAP, HOME_TEXT_W = 26, 8, 380
 
 
@@ -258,16 +280,20 @@ class HomeBadge(object):
 
     def _layout(self):
         skin_dir = xbmc.getSkinDir()
-        if skin_dir != self._skin:
-            _p, _r, sw, sh = _skin_info()
-            sx, sy = sw / 1920.0, sh / 1080.0
+        stats = xbmc.getCondVisibility('Skin.HasSetting(Furniture.Network_RAM)')
+        sw, sh = _coords()
+        key = (skin_dir, stats, sw, sh)
+        if key != self._skin:
+            sy = sh / 1080.0
+            sx = sy
             icon = int(HOME_ICON * sy)
-            right, top, hgt = int(HOME_RIGHT * sx), int(HOME_TOP * sy), int(HOME_H * sy)
+            right = sw - int((HOME_FROM_RIGHT + (HOME_STATS_W + HOME_STATS_GAP if stats else 0)) * sx)
+            top, hgt = int(HOME_TOP * sy), int(HOME_H * sy)
             icon_x = right - icon
             text_w = int(HOME_TEXT_W * sx)
             text_x = icon_x - int(HOME_GAP * sx) - text_w
             self._geom = (icon_x, top + (hgt - icon) // 2, icon, text_x, top, text_w, hgt)
-            self._skin, self._label_id = skin_dir, None
+            self._skin, self._label_id = key, None
             self._verified, self._attaches, self._session = False, 0, False
         return self._geom
 
@@ -296,8 +322,13 @@ class HomeBadge(object):
                                   alignment=0x00000001 | 0x00000004)  # right | center y
         win.addControls([img, lb])
         vis = '!String.IsEmpty(Window(Home).Property(%s))' % HOME_PROP
+        if xbmc.getSkinDir().startswith('skin.arctic.fuse'):
+            # Arctic Fuse hides its top bar when you move down to the content: hide with it
+            vis += (' + !String.IsEmpty(Window(Home).Property(HomeSwitcher.IsVisible))'
+                    ' + !Skin.HasSetting(HomeSwitcher.DisableHeader) + !Window.IsVisible(1105)')
         for c in (img, lb):
-            c.setVisibleCondition(vis)
+            c.setVisibleCondition(vis, True)
+            c.setAnimations([('VisibleChange', 'effect=fade start=0 end=100 time=300')])
         self._label_id = lb.getId()
 
     def update(self, enabled, upcoming):
