@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "#32001"
+msgid "عام"
+msgstr ""
+
+msgctxt "#32010"
+msgid "فتح واجهة نجد عند تشغيل كودي"
+msgstr ""
+
+msgctxt "#32011"
+msgid "تظهر بعد رئيسية السكن مباشرة. زر الرجوع من التبويبات يرجعك لرئيسية السكن."
+msgstr ""
+
+msgctxt "#32012"
+msgid "تبديل العمل المميز كل (ثانية، 0 = لا)"
+msgstr ""
+
+msgctxt "#32013"
+msgid "تتبدّل البطاقة الكبيرة تلقائياً ما لم تكن على زر التشغيل."
+msgstr ""
+
+msgctxt "#32014"
+msgid "مهلة تحميل الصفوف من الإنترنت (ثانية)"
+msgstr ""
