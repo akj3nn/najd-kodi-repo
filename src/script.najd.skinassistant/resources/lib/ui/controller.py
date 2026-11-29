@@ -27,7 +27,14 @@ class DashboardView(View):
         ctx, skin = self.ctx, self.ctx.skin
         kv = ctx.kodi.kodi_version()
         rep = DiagnosticEngine(ctx).last()
-        out = [header('النظام'),
+        from resources.lib.repair.doctor import Doctor, symptom
+        from resources.lib.ui.doctor import DoctorView
+        st = Doctor(ctx).state()
+        out = [action('متابعة حل المشكلة: %s' % symptom(st['symptom'])[1] if st else 'حل مشكلة الرئيسية',
+                      lambda: self.c.push(DoctorView(self.c)),
+                      'اختر ما تراه، وسأفحص الأسباب وأعطيك الحلول بالترتيب.' if not st else
+                      'أكمل من حيث توقفت.', icon='g_wrench.png'),
+               header('النظام'),
                info('كودي', '%s %s' % (kv['major'] or '?', kv['name']), kv['full']),
                info('السكن', '%s  %s' % (skin.name, skin.version), skin.id),
                info('مستوى الدعم', skin.family_title,
@@ -99,6 +106,9 @@ class RepairView(View):
         if safe:
             out.append(action('إصلاح كل المشاكل الآمنة (%d)' % len(safe), self.c.auto_fix,
                               '، '.join(sorted(set(RepairEngine(self.ctx).title(i) for i in safe))), icon='g_wrench.png'))
+        from resources.lib.ui.doctor import DoctorView
+        out.append(action('حل مشكلة الرئيسية خطوة بخطوة', lambda: self.c.push(DoctorView(self.c)),
+                          'إذا لم تعرف السبب: اختر ما تراه وسأرشدك.', icon='g_wrench.png'))
         out.append(action('إعادة الفحص', lambda: self.c.run_scan(quick=True), icon='g_search.png'))
         if not issues:
             return out + [info('لا توجد مشاكل معروفة', '', 'شغّل الفحص أولاً.', GOOD, 'g_check.png')]

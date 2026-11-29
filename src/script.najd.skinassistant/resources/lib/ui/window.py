@@ -182,7 +182,11 @@ class AssistantWindow(xbmcgui.WindowXMLDialog):
 def open_window(ctx, addon, section=None):
     w = AssistantWindow('najd-skinassistant.xml', addon.getAddonInfo('path'), 'Default', '1080i',
                         ctx=ctx, addon=addon)
-    if section:
+    if section == 'doctor':
+        from resources.lib.ui.doctor import DoctorView
+        w.c.view                                  # the dashboard's stack
+        w.c.stacks[SECTIONS[0][0]].append(DoctorView(w.c))
+    elif section:
         for i, s in enumerate(SECTIONS):
             if s[0] == section:
                 w.c.section = i

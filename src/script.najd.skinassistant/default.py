@@ -7,6 +7,7 @@
     RunScript(script.najd.skinassistant,quickscan)        quick scan in the background, notify the result
     RunScript(script.najd.skinassistant,rebuild)          regenerate the home screen
     RunScript(script.najd.skinassistant,studio)           «صمم ثيمك»: live theme designer over the home screen
+    RunScript(script.najd.skinassistant,section=doctor)   «حل مشكلة الرئيسية» directly
     RunScript(script.najd.skinassistant,theme=najd)       apply a ready theme directly (najd, arab, asia, world,
                                                           series, cinema, family, otaku, offline, simple)
 """

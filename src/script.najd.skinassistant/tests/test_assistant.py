@@ -778,6 +778,70 @@ class StudioTest(Base):
         self.assertIn('RunScript(script.skinvariables,action=buildtemplate,force)', self.fk.builtins)
 
 
+# ------------------------------------------------------------------ home doctor
+class DoctorTest(Base):
+    def test_stale_and_empty_home_file(self):
+        self.make_generated('<includes><include name="Hub_1101"/></includes>')
+        old = time.time() - 600
+        gen = os.path.join(self.skin_dir, '1080i', 'script-skinvariables-generator-includes-.xml')
+        os.utime(gen, (old, old))
+        self.assertNotIn('gen_stale', self.codes(self.scan(only=('generated',))))
+        write(self.user_file('homewidgets'), J([{'label': 'x', 'path': 'videodb://recentlyaddedmovies/'}]))
+        it = [i for i in self.scan(only=('generated',)) if i.code == 'gen_stale'][0]
+        self.assertEqual((it.severity, it.fix, it.auto_safe), ('high', 'rebuild_home', True))
+        self.make_generated('<includes></includes>')
+        self.assertEqual(self.codes(self.scan(only=('generated',))), ['gen_empty'])
+
+    def test_flow_from_symptom_to_steps_and_report(self):
+        from resources.lib.repair.doctor import Doctor
+        from resources.lib.ui.controller import Controller
+        from resources.lib.ui.doctor import DoctorView
+        d, host = FakeDialogs(), FakeHost()
+        c = Controller(self.ctx, d, host, '')
+        v = DoctorView(c)
+        self.assertEqual(len(v.rows()), 8)                    # the question + 7 symptoms
+        v.start('empty_home')
+        rows = v.rows()
+        self.assertIn('gen_missing', [i.code for i in DiagnosticEngineLast(self.ctx)])
+        self.assertTrue(any('إصلاح كل ما وُجد' in r.label for r in rows))
+        doc = Doctor(self.ctx)
+        self.assertEqual(doc.next_step(), 'rebuild_home')
+        d.answers = [True]
+        v.run('rebuild_home')
+        self.assertTrue(host.closed)                           # the skin reloads
+        self.assertIn('RunScript(script.skinvariables,action=buildtemplate,force)', self.fk.builtins)
+        self.assertEqual(Doctor(self.ctx).next_step(), 'clear_menu_cache')   # remembered after the reload
+        path = doc.report()
+        text = read(path)
+        self.assertIn('الرئيسية فارغة', text)
+        self.assertIn('إعادة بناء الرئيسية', text)
+        self.assertTrue(os.path.basename(path).encode('ascii'))
+        v.solved()
+        self.assertIsNone(Doctor(self.ctx).state())
+
+    def test_strong_steps_are_backed_up(self):
+        from resources.lib.repair.engine import fix_reset_all_menus, fix_reset_skin_settings
+        from resources.lib.ux.layouts import Layouts
+        from resources.lib.ux.skinoptions import Looks
+        write(self.user_file('hubs'), J([{'label': 'Mine', 'window': '1101'}]))
+        write(self.user_file('homewidgets'), J([]))
+        fix_reset_all_menus(self.ctx)
+        self.assertFalse(os.path.exists(self.user_file('hubs')))
+        snap = self.ctx.backups.list()[0]
+        self.assertEqual(len(snap['files']), 2)
+        self.assertEqual(Layouts(self.ctx).list()[0]['name'], 'قبل إرجاع كل القوائم للافتراضي')
+        self.ctx.backups.restore(snap['id'])
+        self.assertEqual(jload(self.user_file('hubs'))[0]['label'], 'Mine')
+        fix_reset_skin_settings(self.ctx)
+        self.assertIn('Skin.ResetSettings', self.fk.builtins)
+        self.assertEqual(Looks(self.ctx).list()[0]['name'], 'قبل إعادة ضبط إعدادات السكن')
+
+
+def DiagnosticEngineLast(ctx):
+    from resources.lib.diagnostics.engine import DiagnosticEngine
+    return DiagnosticEngine(ctx).last()['issues']
+
+
 # ------------------------------------------------------------------ ui controller
 class FakeDialogs(object):
     """Answers come from a queue; when it is empty every dialog is cancelled."""

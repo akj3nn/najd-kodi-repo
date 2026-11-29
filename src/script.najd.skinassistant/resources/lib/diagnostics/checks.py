@@ -96,6 +96,28 @@ def check_generated(scan):
             out.append(Issue('gen_partial', CAT_HOME, sev, '%s يشير إلى ملفات غير موجودة' % what,
                              'الملفات: %s' % _names(lost), 'إعادة توليد الرئيسية.',
                              fix='rebuild_home', auto_safe=True, detail=filename))
+            continue
+        if not main:
+            continue
+        # the dispatcher may only point at per-profile files: look at what it really includes
+        files = [path] + [os.path.join(skin.path, folder, r) for r in refs]
+        try:
+            text = '\n'.join(safeio.read_text(f) for f in files)
+        except (IOError, OSError, UnicodeDecodeError):
+            text = ''
+        if text and '<include name=' not in text and '<variable name=' not in text:
+            out.append(Issue('gen_empty', CAT_HOME, CRITICAL, 'ملف الرئيسية المولَّد فارغ',
+                             'الملف موجود لكن لا يحتوي أي قسم أو ودجت، فتظهر الرئيسية فارغة '
+                             '(توليد انقطع في منتصفه أو قوائم فارغة).',
+                             'إعادة توليد الرئيسية.', fix='rebuild_home', auto_safe=True, detail=filename))
+            continue
+        built = max(os.path.getmtime(f) for f in files if os.path.isfile(f))
+        newer = [r.title for r in skin.menus() if os.path.isfile(r.user_path) and os.path.getmtime(r.user_path) > built + 2]
+        if newer:
+            out.append(Issue('gen_stale', CAT_HOME, HIGH, 'تعديلات القوائم لم تُطبَّق على الرئيسية',
+                             'هذه القوائم تغيّرت بعد آخر توليد للرئيسية، فالرئيسية تعرض نسخة قديمة: %s. '
+                             'يحدث عند تعديل القوائم بأداة أخرى أو انقطاع إعادة البناء.' % _names(newer),
+                             'إعادة توليد الرئيسية.', fix='rebuild_home', auto_safe=True, detail=filename))
     return out
 
 

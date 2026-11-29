@@ -315,8 +315,26 @@ class SkinVariablesSkin(SkinAdapter):
         """Regenerate the home-screen includes. skinvariables reloads the skin when it is done."""
         if not self.can_rebuild():
             return False
+        # skins (and tools such as AB Tools) also read the rebuild date: keep it current
+        if 'shortcuts.rebuilddatetime' in self.xml_text_index().lower() or self.has_rebuild_stamp():
+            import time
+            self.kodi.builtin('Skin.SetString(Shortcuts.RebuildDateTime,%s)' % time.strftime('%Y%m%d%H%M%S'))
         self.kodi.builtin('RunScript(script.skinvariables,action=buildtemplate,force)')
         return True
+
+    def has_rebuild_stamp(self):
+        try:
+            return 'RebuildDateTime' in safeio.read_text(os.path.join(self.shortcuts_dir, 'skinvariables-build-templates.json'))
+        except (IOError, OSError):
+            return False
+
+    def clear_menu_cache(self):
+        """Drop skinvariables' cached copy of every menu (window properties), so the next build and the
+        skin's own editor read the files on disk."""
+        for ref in self.menus():
+            self.kodi.clear_home_prop(self.CACHE_PROP % ('%s-%s' % (self.node_folder_name, ref.filename)))
+        import time
+        self.kodi.set_home_prop(self.RELOAD_PROP, str(time.time()))
 
     def reload_widgets(self):
         import time

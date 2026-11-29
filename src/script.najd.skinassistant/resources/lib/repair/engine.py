@@ -115,7 +115,55 @@ def fix_skin_setting(ctx, name, value):
     return 'طُبّق الإعداد %s' % name
 
 
+# ---------------------------------------------------------------- stronger steps (home doctor)
+def fix_clear_menu_cache(ctx):
+    """Old menu copies kept in memory by skinvariables can write old menus back or show them."""
+    if not ctx.skin.supports_menus:
+        raise RepairError('هذا السكن لا يستخدم قوائم Skin Variables')
+    ctx.skin.clear_menu_cache()
+    ctx.changes.add('clear_menu_cache', 'مسح نسخ القوائم المؤقتة (%s)' % ctx.skin.id)
+    ctx.skin.rebuild_home()
+    return 'مُسحت النسخ المؤقتة وجارٍ إعادة بناء الرئيسية.'
+
+
+def fix_reset_all_menus(ctx):
+    """Every user menu back to the skin's defaults, in one restorable backup."""
+    import os
+    refs = [r for r in ctx.skin.menus() if os.path.isfile(r.user_path)]
+    if not refs:
+        raise RepairError('القوائم على افتراضي السكن أصلاً')
+    from resources.lib.ux.layouts import Layouts
+    Layouts(ctx).save('قبل إرجاع كل القوائم للافتراضي')
+    sid = ctx.backups.snapshot([r.user_path for r in refs], 'قبل إرجاع كل القوائم للافتراضي', kind='manual')
+    for r in refs:
+        os.remove(r.user_path)          # verified copies are in the snapshot
+    ctx.skin.clear_menu_cache()
+    ctx.changes.add('menu_reset', 'إرجاع %d قائمة لافتراضي السكن' % len(refs), backup=sid)
+    ctx.skin.rebuild_home()
+    return 'أُرجعت %d قائمة لافتراضي السكن (محفوظة في النسخ الاحتياطي وفي «تخطيطاتي»).' % len(refs)
+
+
+def fix_reset_skin_settings(ctx):
+    """Kodi's own Skin.ResetSettings, after saving the whole look so it can be put back."""
+    from resources.lib.ux.skinoptions import Looks
+    Looks(ctx).save('قبل إعادة ضبط إعدادات السكن')
+    ctx.kodi.builtin('Skin.ResetSettings')
+    ctx.changes.add('skin_reset', 'إعادة ضبط إعدادات السكن (%s)' % ctx.skin.id)
+    ctx.skin.rebuild_home()
+    return 'أُعيد ضبط إعدادات السكن. مظهرك السابق محفوظ باسم «قبل إعادة ضبط إعدادات السكن».'
+
+
+def fix_reload_skin(ctx):
+    ctx.changes.add('reload_skin', ctx.skin.id)
+    ctx.kodi.builtin('ReloadSkin()')
+    return 'جارٍ إعادة تحميل السكن.'
+
+
 FIXERS = {
+    'clear_menu_cache': ('مسح نسخ القوائم المؤقتة', fix_clear_menu_cache),
+    'reset_all_menus': ('إرجاع كل القوائم للافتراضي', fix_reset_all_menus),
+    'reset_skin_settings': ('إعادة ضبط إعدادات السكن', fix_reset_skin_settings),
+    'reload_skin': ('إعادة تحميل السكن', fix_reload_skin),
     'rebuild_home': ('إعادة توليد الرئيسية', fix_rebuild_home),
     'rebuild_views': ('توليد طرق العرض', fix_rebuild_views),
     'enable_addon': ('تفعيل الإضافة', fix_enable_addon),
