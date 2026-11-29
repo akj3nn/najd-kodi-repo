@@ -16,13 +16,13 @@ DARKINK = 'FF111318'
 LOOKS = {
     'najd-home.xml': dict(
         bg='bg_light.jpg', echo='14FFFFFF', shade=None, ink='FF15181F', sub='FF5B6170', accent='FFE9B949',
-        bar='B3FFFFFF', bar_stroke='E6FFFFFF', tab_sel='FFFFFFFF', tab_ink='FF15181F',
+        bar='B3FFFFFF', bar_stroke='E6FFFFFF', tab_sel='FF15181F', tab_ink='FFFFFFFF', tab_soft='1A15181F',
         tile='FFFFFFFF', tile_stroke=None, tile_focus='FFFFFFFF', glyph='d_', shadow=True,
         panel='80FFFFFF', panel_stroke='CCFFFFFF', caps_hero='caps_hero.png', caps_side='caps_side.png',
         ring='FFE9B949', card_ring='FFFFFFFF'),
     'najd-home-dark.xml': dict(
         bg='bg_dark.jpg', echo='66FFFFFF', shade='shade_dark.png', ink='FFF3F4F7', sub='A6E6E8EE', accent='FFE9B949',
-        bar='24FFFFFF', bar_stroke='26FFFFFF', tab_sel='FFE4E6EB', tab_ink=DARKINK,
+        bar='24FFFFFF', bar_stroke='26FFFFFF', tab_sel='FFF3F4F7', tab_ink=DARKINK, tab_soft='2EFFFFFF',
         tile='1CFFFFFF', tile_stroke='2EFFFFFF', tile_focus='3DFFFFFF', glyph='i_', shadow=False,
         panel='1AFFFFFF', panel_stroke='24FFFFFF', caps_hero='caps_hero_dark.png', caps_side='caps_side_dark.png',
         ring='FFFFFFFF', card_ring='FFFFFFFF'),
@@ -81,27 +81,32 @@ def build(L):
       '<effect type="fade" start="0" end="100" time="350"/></animation>')
     image(1788, 30, 72, 72, 'logo.png', aspect='keep')
     label(1440, 30, 330, 72, '[B]نجد[/B]', 'font45', INK)
-    glass(585, 30, 750, 72, L['bar'], L['bar_stroke'], border=32)
-    w('<control type="list" id="%d"><left>591</left><top>36</top><width>738</width><height>60</height>' % TABS)
+    glass(540, 30, 840, 72, L['bar'], L['bar_stroke'], border=32)
+    # tabs: a strong pill while the bar has focus, a soft one marking the current tab otherwise
+    w('<control type="list" id="%d"><left>555</left><top>40</top><width>810</width><height>52</height>' % TABS)
     w('<orientation>horizontal</orientation><ondown>%d</ondown><onup>%d</onup><scrolltime>0</scrolltime>' % (APPS, ACCOUNT))
-    w('<itemlayout width="123" height="60">')
-    label(0, 0, 123, 60, '$INFO[ListItem.Label]', 'font12', SUB, 'center')
-    w('</itemlayout><focusedlayout width="123" height="60">')
-    w('<control type="group">%s' % zoom(106, 220))
-    image(2, 2, 119, 56, 'pill.png', diffuse=L['tab_sel'], border=28)
-    label(0, 0, 123, 60, '[B]$INFO[ListItem.Label][/B]', 'font12', L['tab_ink'], 'center')
+    w('<itemlayout width="135" height="52">')
+    label(0, 0, 135, 52, '$INFO[ListItem.Label]', 'font12', SUB, 'center')
+    w('</itemlayout><focusedlayout width="135" height="52">')
+    fv = 'Control.HasFocus(%d)' % TABS
+    image(3, 0, 129, 52, 'pill.png', diffuse=L['tab_soft'], border=26, vis='!' + fv)
+    label(0, 0, 135, 52, '[B]$INFO[ListItem.Label][/B]', 'font12', INK, 'center', vis='!' + fv)
+    w('<control type="group"><visible>%s</visible>%s' % (fv, zoom(104, 240)))
+    w('<animation effect="fade" start="0" end="100" time="200">Visible</animation>')
+    image(3, 0, 129, 52, 'pill.png', diffuse=L['tab_sel'], border=26)
+    label(0, 0, 135, 52, '[B]$INFO[ListItem.Label][/B]', 'font12', L['tab_ink'], 'center')
     w('</control></focusedlayout></control>')
     # clock and the Kodi account (left)
     image(60, 48, 36, 36, L['glyph'] + 'clock.png', diffuse=SUB)
     label(104, 30, 110, 72, '$INFO[System.Time]', 'font13', SUB, 'left')
-    w('<control type="button" id="%d"><left>226</left><top>30</top><width>300</width><height>72</height>' % ACCOUNT)
+    w('<control type="button" id="%d"><left>226</left><top>30</top><width>290</width><height>72</height>' % ACCOUNT)
     w('<texturefocus border="32" colordiffuse="%s">pill.png</texturefocus><texturenofocus></texturenofocus><label></label>'
       % L['tile_focus'].replace('FFFFFFFF', 'FFFFFFFF'))
     w('<ondown>%d</ondown><onleft>%d</onleft><onright>%d</onright>%s</control>' % (TABS, ACCOUNT, TABS, zoom(104)))
     image(236, 38, 56, 56, 'dot.png', diffuse=L['tile'] if L['glyph'] == 'i_' else 'FFE4E6EB')
     image(248, 50, 32, 32, L['glyph'] + 'user.png', vis='String.IsEmpty(System.ProfileThumb)')
     image(236, 38, 56, 56, '$INFO[System.ProfileThumb]', mask='mask_circle.png', vis='!String.IsEmpty(System.ProfileThumb)')
-    label(304, 30, 210, 72, '$INFO[System.ProfileName]', 'font12', INK, 'left', extra='<scroll>false</scroll>')
+    label(304, 30, 200, 72, '$INFO[System.ProfileName]', 'font12', INK, 'left', extra='<scroll>false</scroll>')
     w('</control>')
 
     # ---------------- scrolling column (slides in with every tab) ----------------
