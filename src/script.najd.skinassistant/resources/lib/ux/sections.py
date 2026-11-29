@@ -108,6 +108,9 @@ SECTIONS = {
         ('لم أشاهدها', 'special://skin/extras/playlists/UnwatchedMovies.xsp'),
         ('الأعلى تقييماً في مكتبتي', 'special://skin/extras/playlists/TopRatedMovies.xsp'),
         ('أفلام عشوائية', 'special://skin/extras/playlists/RandomMovies.xsp')]), False),
+    'apps': ('تطبيقاتي', ('video-addons', 'addons', 'addon'), [
+        {'label': 'تطبيقاتي', 'path': 'addons://sources/video/', 'target': 'videos', 'widget_style': 'Square'},
+        {'label': 'المفضلة', 'path': 'favourites://', 'target': 'videos', 'widget_style': 'Square'}], False),
     'my_tv': ('مسلسلاتي', ('tv', 'video'), library([
         ('أكمل المشاهدة', 'special://skin/extras/playlists/InProgressEpisodes.xsp'),
         ('أحدث الحلقات', 'videodb://recentlyaddedepisodes/'),
@@ -146,6 +149,10 @@ THEMES = (
     ('simple', 'بسيط', 'ثلاثة أقسام فقط وواجهة هادئة', ('movies', 'tv', 'arabic'), 'ffb0bec5', 'Landscape'),
     ('glass', 'زجاجي هادئ', 'إحساس تطبيقات البث الأنيقة: قائمة علوية نصية، صورة كبيرة، بطاقات عريضة، زجاج داكن',
      ('movies', 'tv', 'kids', 'my_movies', 'my_tv'), 'ffffffff', ''),
+    ('glass_side', 'زجاجي جانبي', 'صورة بعرض الشاشة وقائمة جانبية للأقسام والتطبيقات، وتحتها «أكمل المشاهدة» ببطاقات عريضة',
+     ('movies', 'tv', 'kids', 'apps', 'my_movies', 'my_tv'), 'ffffffff', ''),
+    ('glass_dock', 'زجاجي بشريط تطبيقات', 'صورة كبيرة وتحتها صف أيقونات تطبيقاتك مستديرة، ثم «أكمل المشاهدة» والرائج',
+     ('movies', 'tv', 'apps', 'kids'), 'ffffffff', ''),
 )
 
 # Rows of the start page (AF3 homewidgets) for themes that design it too. '' style = keep each row's own style.
@@ -160,6 +167,9 @@ THEME_HOME = {
         ('أحدث ما أُضيف لمكتبتي', 'videodb://recentlyaddedmovies/', 'Poster', False),
     ),
 }
+# the two variants share the calm-glass start page; the dock puts the apps row first
+THEME_HOME['glass_side'] = THEME_HOME['glass']
+THEME_HOME['glass_dock'] = (('تطبيقاتي', 'addons://sources/video/', 'Square', False),) + THEME_HOME['glass']
 
 
 # The rest of each theme's look. bg: Home background colour keyword (the skin's blur set); dialog: window
@@ -185,6 +195,11 @@ THEME_LOOK = {
                'bools': {'TMDbHelper.EnableBlur': False, 'Background.DisableVideo': True,
                          'Spotlight.EnableSlide': False, 'Labels.Autoscroll': False}},
 }
+
+
+THEME_LOOK['glass_side'] = dict(THEME_LOOK['glass'], bools=dict(THEME_LOOK['glass']['bools'],
+                                                                **{'HomeSwitcher.Vertical': True}))
+THEME_LOOK['glass_dock'] = dict(THEME_LOOK['glass'])
 
 
 class SectionBuilder(object):
