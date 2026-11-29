@@ -113,33 +113,42 @@ def build(L):
     w('<orientation>vertical</orientation><itemgap>8</itemgap><scrolltime tween="cubic" easing="out">400</scrolltime>'
       '<usecontrolcoords>true</usecontrolcoords>')
 
-    # apps row
-    w('<control type="group"><height>200</height><visible>!String.IsEmpty(Window.Property(Najd.Apps.Title))</visible>')
+    # apps row: square tiles, the app's icon covers the whole tile (rounded); Najd glyphs sit centred on the tile
+    T = 124                                   # tile size
+    glyph = 'String.IsEqual(ListItem.Property(glyph),true)'
+    w('<control type="group"><height>222</height><visible>!String.IsEmpty(Window.Property(Najd.Apps.Title))</visible>')
     label(60, 0, 1800, 40, '[B]%s[/B]' % P('Apps.Title'), 'font13', INK)
-    w('<control type="list" id="%d"><left>50</left><top>44</top><width>1820</width><height>156</height>' % APPS)
+    w('<control type="list" id="%d"><left>46</left><top>44</top><width>1834</width><height>178</height>' % APPS)
     w('<orientation>horizontal</orientation><onup>%d</onup><ondown>%d</ondown>'
       '<scrolltime tween="cubic" easing="out">300</scrolltime>' % (TABS, PLAY))
     for lay in ('itemlayout', 'focusedlayout'):
-        w('<%s width="160" height="156">' % lay)
-        w('<control type="group"><left>10</left><top>6</top>')
+        w('<%s width="150" height="178">' % lay)
+        w('<control type="group"><left>13</left><top>8</top>')
 
         def tile(vis=None, focus=False):
+            gv = glyph + (' + ' + vis if vis else '')
+            iv = '!' + glyph + (' + ' + vis if vis else '')
             if L['shadow']:
-                image(-10, -6, 160, 118, 'shadow_app.png', vis=vis)
+                image(-10, -6, T + 20, T + 22, 'shadow_app.png', vis=vis)
+            # an app: its icon is the tile
+            image(0, 0, T, T, '$INFO[ListItem.Icon]', mask='mask_tile.png', vis=iv)
+            if L['tile_stroke']:
+                image(0, 0, T, T, 'stroke.png', diffuse=L['tile_stroke'], border=26, vis=iv)
+            # a Najd glyph (+, library ...): tile colour with the symbol in the middle
             if L['glyph'] == 'd_':
-                image(0, 0, 140, 96, 'mask_app.png', diffuse=L['tile'], vis=vis)
+                image(0, 0, T, T, 'mask_tile.png', diffuse=L['tile'], vis=gv)
             else:
-                glass(0, 0, 140, 96, L['tile_focus'] if focus else L['tile'], L['tile_stroke'], border=20, vis=vis)
-            image(30, 10, 80, 76, '$INFO[ListItem.Icon]', aspect='keep', vis=vis)
+                glass(0, 0, T, T, L['tile_focus'] if focus else L['tile'], L['tile_stroke'], border=26, vis=gv)
+            image(32, 32, T - 64, T - 64, '$INFO[ListItem.Icon]', aspect='keep', vis=gv)
         tile()
         if lay == 'focusedlayout':
             fv = 'Control.HasFocus(%d)' % APPS
-            w('<control type="group">%s' % zoom(116))
-            image(-22, -22, 184, 140, 'glow.png', diffuse=L['ring'], border=40, vis=fv)
+            w('<control type="group">%s' % zoom(114))
+            image(-22, -22, T + 44, T + 44, 'glow.png', diffuse=L['ring'], border=40, vis=fv)
             tile(fv, True)
             w('</control>')
         w('</control>')
-        label(5, 112, 150, 40, ('[B]$INFO[ListItem.Label][/B]' if lay == 'focusedlayout' else '$INFO[ListItem.Label]'),
+        label(8, 138, 134, 40, ('[B]$INFO[ListItem.Label][/B]' if lay == 'focusedlayout' else '$INFO[ListItem.Label]'),
               'font12', INK if lay == 'focusedlayout' else SUB, 'center', extra='<scroll>false</scroll>')
         w('</%s>' % lay)
     w('</control></control>')

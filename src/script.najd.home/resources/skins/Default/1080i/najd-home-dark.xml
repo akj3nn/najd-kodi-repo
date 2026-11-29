@@ -37,31 +37,37 @@
 <animation type="Visible" reversible="false"><effect type="fade" start="0" end="100" time="350"/><effect type="slide" start="0,70" end="0,0" time="500" tween="cubic" easing="out"/></animation>
 <animation type="Hidden" reversible="false"><effect type="fade" start="100" end="0" time="150"/></animation>
 <orientation>vertical</orientation><itemgap>8</itemgap><scrolltime tween="cubic" easing="out">400</scrolltime><usecontrolcoords>true</usecontrolcoords>
-<control type="group"><height>200</height><visible>!String.IsEmpty(Window.Property(Najd.Apps.Title))</visible>
+<control type="group"><height>222</height><visible>!String.IsEmpty(Window.Property(Najd.Apps.Title))</visible>
 <control type="label"><left>60</left><top>0</top><width>1800</width><height>40</height><font>font13</font><textcolor>FFF3F4F7</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[Window.Property(Najd.Apps.Title)][/B]</label></control>
-<control type="list" id="200"><left>50</left><top>44</top><width>1820</width><height>156</height>
+<control type="list" id="200"><left>46</left><top>44</top><width>1834</width><height>178</height>
 <orientation>horizontal</orientation><onup>9000</onup><ondown>301</ondown><scrolltime tween="cubic" easing="out">300</scrolltime>
-<itemlayout width="160" height="156">
-<control type="group"><left>10</left><top>6</top>
-<control type="image"><left>0</left><top>0</top><width>140</width><height>96</height><texture border="20">glass.png</texture><colordiffuse>1CFFFFFF</colordiffuse></control>
-<control type="image"><left>0</left><top>0</top><width>140</width><height>96</height><texture border="20">stroke.png</texture><colordiffuse>2EFFFFFF</colordiffuse></control>
-<control type="image"><left>30</left><top>10</top><width>80</width><height>76</height><texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio></control>
+<itemlayout width="150" height="178">
+<control type="group"><left>13</left><top>8</top>
+<control type="image"><left>0</left><top>0</top><width>124</width><height>124</height><texture diffuse="special://home/addons/script.najd.home/resources/skins/Default/media/mask_tile.png">$INFO[ListItem.Icon]</texture><visible>!String.IsEqual(ListItem.Property(glyph),true)</visible></control>
+<control type="image"><left>0</left><top>0</top><width>124</width><height>124</height><texture border="26">stroke.png</texture><colordiffuse>2EFFFFFF</colordiffuse><visible>!String.IsEqual(ListItem.Property(glyph),true)</visible></control>
+<control type="image"><left>0</left><top>0</top><width>124</width><height>124</height><texture border="26">glass.png</texture><colordiffuse>1CFFFFFF</colordiffuse><visible>String.IsEqual(ListItem.Property(glyph),true)</visible></control>
+<control type="image"><left>0</left><top>0</top><width>124</width><height>124</height><texture border="26">stroke.png</texture><colordiffuse>2EFFFFFF</colordiffuse><visible>String.IsEqual(ListItem.Property(glyph),true)</visible></control>
+<control type="image"><left>32</left><top>32</top><width>60</width><height>60</height><texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio><visible>String.IsEqual(ListItem.Property(glyph),true)</visible></control>
 </control>
-<control type="label"><left>5</left><top>112</top><width>150</width><height>40</height><font>font12</font><textcolor>A6E6E8EE</textcolor><align>center</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label><scroll>false</scroll></control>
+<control type="label"><left>8</left><top>138</top><width>134</width><height>40</height><font>font12</font><textcolor>A6E6E8EE</textcolor><align>center</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label><scroll>false</scroll></control>
 </itemlayout>
-<focusedlayout width="160" height="156">
-<control type="group"><left>10</left><top>6</top>
-<control type="image"><left>0</left><top>0</top><width>140</width><height>96</height><texture border="20">glass.png</texture><colordiffuse>1CFFFFFF</colordiffuse></control>
-<control type="image"><left>0</left><top>0</top><width>140</width><height>96</height><texture border="20">stroke.png</texture><colordiffuse>2EFFFFFF</colordiffuse></control>
-<control type="image"><left>30</left><top>10</top><width>80</width><height>76</height><texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio></control>
-<control type="group"><animation effect="zoom" start="100" end="116" center="auto" time="260" tween="back" easing="out">Focus</animation><animation effect="zoom" start="116" end="100" center="auto" time="180" tween="cubic" easing="out">Unfocus</animation>
-<control type="image"><left>-22</left><top>-22</top><width>184</width><height>140</height><texture border="40">glow.png</texture><colordiffuse>FFFFFFFF</colordiffuse><visible>Control.HasFocus(200)</visible></control>
-<control type="image"><left>0</left><top>0</top><width>140</width><height>96</height><texture border="20">glass.png</texture><colordiffuse>3DFFFFFF</colordiffuse><visible>Control.HasFocus(200)</visible></control>
-<control type="image"><left>0</left><top>0</top><width>140</width><height>96</height><texture border="20">stroke.png</texture><colordiffuse>2EFFFFFF</colordiffuse><visible>Control.HasFocus(200)</visible></control>
-<control type="image"><left>30</left><top>10</top><width>80</width><height>76</height><texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio><visible>Control.HasFocus(200)</visible></control>
+<focusedlayout width="150" height="178">
+<control type="group"><left>13</left><top>8</top>
+<control type="image"><left>0</left><top>0</top><width>124</width><height>124</height><texture diffuse="special://home/addons/script.najd.home/resources/skins/Default/media/mask_tile.png">$INFO[ListItem.Icon]</texture><visible>!String.IsEqual(ListItem.Property(glyph),true)</visible></control>
+<control type="image"><left>0</left><top>0</top><width>124</width><height>124</height><texture border="26">stroke.png</texture><colordiffuse>2EFFFFFF</colordiffuse><visible>!String.IsEqual(ListItem.Property(glyph),true)</visible></control>
+<control type="image"><left>0</left><top>0</top><width>124</width><height>124</height><texture border="26">glass.png</texture><colordiffuse>1CFFFFFF</colordiffuse><visible>String.IsEqual(ListItem.Property(glyph),true)</visible></control>
+<control type="image"><left>0</left><top>0</top><width>124</width><height>124</height><texture border="26">stroke.png</texture><colordiffuse>2EFFFFFF</colordiffuse><visible>String.IsEqual(ListItem.Property(glyph),true)</visible></control>
+<control type="image"><left>32</left><top>32</top><width>60</width><height>60</height><texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio><visible>String.IsEqual(ListItem.Property(glyph),true)</visible></control>
+<control type="group"><animation effect="zoom" start="100" end="114" center="auto" time="260" tween="back" easing="out">Focus</animation><animation effect="zoom" start="114" end="100" center="auto" time="180" tween="cubic" easing="out">Unfocus</animation>
+<control type="image"><left>-22</left><top>-22</top><width>168</width><height>168</height><texture border="40">glow.png</texture><colordiffuse>FFFFFFFF</colordiffuse><visible>Control.HasFocus(200)</visible></control>
+<control type="image"><left>0</left><top>0</top><width>124</width><height>124</height><texture diffuse="special://home/addons/script.najd.home/resources/skins/Default/media/mask_tile.png">$INFO[ListItem.Icon]</texture><visible>!String.IsEqual(ListItem.Property(glyph),true) + Control.HasFocus(200)</visible></control>
+<control type="image"><left>0</left><top>0</top><width>124</width><height>124</height><texture border="26">stroke.png</texture><colordiffuse>2EFFFFFF</colordiffuse><visible>!String.IsEqual(ListItem.Property(glyph),true) + Control.HasFocus(200)</visible></control>
+<control type="image"><left>0</left><top>0</top><width>124</width><height>124</height><texture border="26">glass.png</texture><colordiffuse>3DFFFFFF</colordiffuse><visible>String.IsEqual(ListItem.Property(glyph),true) + Control.HasFocus(200)</visible></control>
+<control type="image"><left>0</left><top>0</top><width>124</width><height>124</height><texture border="26">stroke.png</texture><colordiffuse>2EFFFFFF</colordiffuse><visible>String.IsEqual(ListItem.Property(glyph),true) + Control.HasFocus(200)</visible></control>
+<control type="image"><left>32</left><top>32</top><width>60</width><height>60</height><texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio><visible>String.IsEqual(ListItem.Property(glyph),true) + Control.HasFocus(200)</visible></control>
 </control>
 </control>
-<control type="label"><left>5</left><top>112</top><width>150</width><height>40</height><font>font12</font><textcolor>FFF3F4F7</textcolor><align>center</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label><scroll>false</scroll></control>
+<control type="label"><left>8</left><top>138</top><width>134</width><height>40</height><font>font12</font><textcolor>FFF3F4F7</textcolor><align>center</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label><scroll>false</scroll></control>
 </focusedlayout>
 </control></control>
 <control type="group"><height>392</height><visible>!String.IsEmpty(Window.Property(Najd.Hero.Title))</visible>

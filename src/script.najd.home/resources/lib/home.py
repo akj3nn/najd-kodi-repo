@@ -19,6 +19,7 @@ def listitem(it, dark=False, dialog=False):
     art = dict(it.get('art') or {})
     if art.get('icon', '').startswith('g_'):          # Najd glyph: white on glass at night, dark on white by day
         art['icon'] = (MEDIA + 'i_' if dialog else 'i_' if dark else 'd_') + art['icon'][2:] + '.png'
+        li.setProperty('glyph', 'true')
     if art.get('icon') and not art.get('thumb'):
         art['thumb'] = art['icon']
     li.setArt(art)
