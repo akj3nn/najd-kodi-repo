@@ -12,58 +12,11 @@ from resources.lib.diagnostics.engine import DiagnosticEngine
 from resources.lib.menus.model import MenuEditor, Menu, get, is_disabled, walk
 from resources.lib.repair.engine import RepairEngine
 from resources.lib.ui import paths as P
+from resources.lib.ui.base import BAD, DIM, GOLD, GOOD, WARN, Row, View, action, header, info, when
+from resources.lib.ui.customize import CustomizeView
 from resources.lib.ux.layouts import Layouts
-from resources.lib.ux.presets import SkinSettings, profiles, ZOOM
 from resources.lib.widgets.inspector import (BROKEN, STATUS_COLOR, STATUS_LABEL, Inspector, collect,
                                              source_of, plugin_id)
-
-GOOD, WARN, BAD, DIM, GOLD = 'FF5CCB8A', 'FFE9B949', 'FFE5484D', 'FF8CA9B8', 'FFE9B949'
-
-
-def when(ts):
-    return time.strftime('%Y-%m-%d %H:%M', time.localtime(ts)) if ts else '—'
-
-
-class Row(object):
-    def __init__(self, label, label2='', desc='', icon='', color='', click=None, menu=None, kind='item'):
-        self.label = label
-        self.label2 = label2
-        self.desc = desc
-        self.icon = icon
-        self.color = color
-        self.click = click
-        self.menu = menu
-        self.kind = kind          # 'action' | 'item' | 'info' | 'header'
-
-
-def action(label, click, desc='', label2='', icon='g_play.png'):
-    return Row(label, label2, desc, icon, GOLD, click, kind='action')
-
-
-def info(label, label2='', desc='', color=DIM, icon='g_info.png'):
-    return Row(label, label2, desc, icon, color, kind='info')
-
-
-def header(label):
-    return Row(label, kind='header')
-
-
-class View(object):
-    title = ''
-    hint = ''
-
-    def __init__(self, c):
-        self.c = c
-        self.ctx = c.ctx
-        self.d = c.d
-
-    def rows(self):
-        return []
-
-    def leave(self):
-        """Called on Back. Return False to stay in this view."""
-        return True
-
 
 # ======================================================================== dashboard
 class DashboardView(View):
@@ -542,61 +495,6 @@ class ShortcutsView(View):
         ed.add(None, None, {'label': name, 'path': picked[1], 'target': picked[2]})
         self.c.commit(ed)
         self.c.refresh()
-
-
-# ======================================================================== customise
-class CustomizeView(View):
-    title = 'تخصيص الواجهة'
-    hint = 'إعدادات جاهزة تم التحقق من وجودها في سكنك. يمكن التراجع عنها كلها بخطوة واحدة.'
-
-    def rows(self):
-        ss = SkinSettings(self.ctx)
-        out = [header('إعدادات جاهزة')]
-        for pid, title, desc, pairs, kodi_vals in profiles(self.ctx):
-            out.append(action(title, (lambda p=pairs, k=kodi_vals, t=title: self.apply(p, k, t)), desc,
-                              icon='g_magic.png'))
-        undo = ss.pending_undo()
-        if undo:
-            out.append(action('التراجع عن كل التخصيصات (%d)' % undo, self.undo, 'يعيد القيم التي كانت قبل الإضافة.',
-                              icon='g_undo.png'))
-        zoom = self.ctx.kodi.get_setting(ZOOM)
-        out.append(header('حجم الواجهة'))
-        out.append(Row('تكبير الواجهة والخطوط', '%s%%' % zoom if zoom is not None else '—',
-                       'إعداد كودي «تكبير السكن»؛ يكبّر كل العناصر والخطوط معاً.', 'g_zoom.png', '',
-                       click=self.zoom))
-        settings = self.ctx.skin.light_settings()
-        if settings:
-            out.append(header('خيارات خفة الحركة (موجودة في سكنك)'))
-            for name, wanted, title in settings:
-                on = ss.state(name) == wanted
-                out.append(Row(title, 'مطبّق' if on else 'غير مطبّق', 'إعداد السكن: %s' % name, 'g_toggle.png',
-                               GOOD if on else DIM, click=(lambda n=name, w=wanted, t=title, o=on: self.toggle(n, w, t, o))))
-        return out
-
-    def apply(self, pairs, kodi_vals, title):
-        ss = SkinSettings(self.ctx)
-        changed = ss.apply(pairs, title) + ss.apply_kodi(kodi_vals, title)
-        self.d.notify('طُبّق: %s (%d تغيير)' % (title, len(changed)) if changed else 'الإعدادات مطبّقة مسبقاً')
-        self.c.refresh()
-
-    def toggle(self, name, wanted, title, on):
-        SkinSettings(self.ctx).apply([(name, (not wanted) if on else wanted)], title)
-        self.c.refresh()
-
-    def zoom(self):
-        values = [-10, -6, -2, 0, 2, 4, 6, 8, 10, 12, 16, 20]
-        cur = self.ctx.kodi.get_setting(ZOOM)
-        n = self.d.select('تكبير الواجهة', ['%+d%%' % v if v else '0% (الأصلي)' for v in values],
-                          values.index(cur) if cur in values else -1)
-        if n >= 0:
-            SkinSettings(self.ctx).apply_kodi({ZOOM: values[n]}, 'تكبير الواجهة')
-            self.c.refresh()
-
-    def undo(self):
-        if self.d.yesno('التراجع', 'إعادة كل الإعدادات التي غيّرتها الإضافة إلى قيمها السابقة؟'):
-            done = SkinSettings(self.ctx).undo_all()
-            self.d.notify('أُعيد %d إعداد' % len(done))
-            self.c.refresh()
 
 
 # ======================================================================== backup

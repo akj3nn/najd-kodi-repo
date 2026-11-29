@@ -10,11 +10,13 @@ class Dialogs(object):
         self.icon = icon
 
     def select(self, heading, options, preselect=-1):
-        """options: list of str or (label, label2). Returns index or -1."""
+        """options: list of str or (label, label2[, image]). Returns index or -1."""
         items = []
         for o in options:
             if isinstance(o, (tuple, list)):
                 li = xbmcgui.ListItem(o[0], o[1] if len(o) > 1 else '')
+                if len(o) > 2 and o[2]:
+                    li.setArt({'icon': o[2], 'thumb': o[2]})
                 items.append(li)
             else:
                 items.append(o)

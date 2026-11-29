@@ -83,6 +83,46 @@ def build_af3(root):
         {'label': 'Titles', 'path': 'library://video/movies/titles.xml/', 'target': 'videos'}]))
     write(os.path.join(sc, 'presets', 'minimal', 'skinvariables-shortcut-homewidgets.json'), J([
         {'label': 'In progress', 'path': 'videodb://inprogresstvshows/', 'target': 'videos'}]))
+    # appearance: colour schemes, palette, backgrounds, Kodi themes, settings catalogue, icons
+    write(os.path.join(root, '1080i', 'Includes_Colours.xml'), '''<includes>
+  <include name="Action_Scheme_Onclick_Aqua">
+    <onclick>Skin.SetString(focuscolor.name,ff00b8d4)</onclick>
+    <onclick condition="!$EXP[Exp_Blur]">Skin.SetString(Background.DialogImage,Green)</onclick>
+    <onclick condition="$EXP[Exp_Blur]">Skin.SetString(Background.DialogImage,Adaptive)</onclick>
+    <onclick>RunScript(plugin.video.themoviedb.helper,blur_image=$VAR[Image])</onclick>
+  </include>
+  <include name="Wizard">
+    <include content="DialogSetupWizard_Colour_Preset"><param name="label">$LOCALIZE[31138]</param><param name="scheme">Aqua</param><param name="accent">ff00b8d4</param></include>
+    <include content="DialogSetupWizard_Highlight"><param name="label">$LOCALIZE[31228]</param><param name="colour">ff00b8d4</param></include>
+    <control type="button"><onclick>Skin.SetString(focuscolor.name,ff00b8d4)</onclick><onclick>Skin.SetString(focuscolor.name,fff4511e)</onclick></control>
+    <control type="image"><texture>$INFO[Skin.String(Background.Image)]</texture></control>
+  </include>
+</includes>''')
+    write(os.path.join(root, '1080i', 'Font.xml'),
+          '<fonts><fontset id="Default"/><fontset id="Default (Unicode)" unicode="true"/></fonts>')
+    write(os.path.join(root, 'colors', 'defaults.xml'), '<colors/>')
+    write(os.path.join(root, 'colors', 'Dark Grey.xml'), '<colors/>')
+    write(os.path.join(root, 'extras', 'backgrounds', 'blur', 'green_blur.jpg'), 'x')
+    write(os.path.join(root, 'extras', 'backgrounds', 'holiday', 'icons', 'ball.jpg'), 'x')
+    write(os.path.join(root, 'extras', 'icons', 'film.png'), 'x')
+    write(os.path.join(root, 'extras', 'icons', 'rocket.png'), 'x')
+    write(os.path.join(root, 'language', 'resource.language.ar_sa', 'strings.po'),
+          'msgctxt "#31138"\nmsgid "Aqua"\nmsgstr "أكوا"\n\nmsgctxt "#31900"\nmsgid "Spotlight slide"\nmsgstr "انزلاق"\n')
+    write(os.path.join(sc, 'skinvariables-skinsettings.json'), J({
+        'categories': {'appearance': {'label': 'Look'}},
+        'groups': {'g': {'label': 'Group', 'category': 'appearance'}},
+        'settings': {
+            'slide': {'label': '$LOCALIZE[31900]', 'control': 'radiobutton', 'group': 'g',
+                      'selected': 'Skin.HasSetting(Spotlight.EnableSlide)',
+                      'onclick': [{'action': 'Skin.ToggleSetting(Spotlight.EnableSlide)'}]},
+            'tags': {'label': 'Tags style', 'control': 'button', 'group': 'g', 'onclick': [
+                {'action': 'Skin.SetString(InfoTags.Style,Pill)', 'condition': 'String.IsEmpty(Skin.String(InfoTags.Style))'},
+                {'action': 'Skin.SetString(InfoTags.Style,Text)', 'condition': 'Skin.String(InfoTags.Style,Pill)'},
+                {'action': 'Skin.Reset(InfoTags.Style)', 'condition': 'Skin.String(InfoTags.Style,Text)'}]},
+            'wizard': {'label': 'Wizard', 'control': 'button', 'group': 'g', 'onclick': [{'action': 'ActivateWindow(1130)'}]},
+            'skinonly': {'label': 'Skin only', 'control': 'button', 'group': 'g',
+                         'onclick': [{'action': 'Skin.Reset(X)', 'condition': '$EXP[Something]'}]},
+        }}))
     write(os.path.join(root, 'extras', 'playlists', 'NewMovies.xsp'),
           '<smartplaylist type="movies"><name>New</name></smartplaylist>')
 
@@ -492,6 +532,68 @@ class UxTest(Base):
         self.assertEqual(jload(self.user_file('homewidgets'))[0]['label'], 'In progress')
 
 
+# ------------------------------------------------------------------ appearance
+class AppearanceTest(Base):
+    def opts(self):
+        from resources.lib.ux.skinoptions import SkinOptions
+        return SkinOptions(self.ctx)
+
+    def test_discovery(self):
+        o = self.opts()
+        cols = o.colour_settings()
+        self.assertEqual([c[0] for c in cols], ['focuscolor.name'])
+        self.assertEqual(cols[0][2], [('L31228', 'ff00b8d4'), ('#F4511E', 'fff4511e')])
+        (label, accent, actions), = o.schemes()
+        self.assertEqual((label, accent), ('أكوا', 'ff00b8d4'))
+        # default branch kept, optional-feature branch and $VAR command dropped
+        self.assertEqual(actions, ['Skin.SetString(focuscolor.name,ff00b8d4)',
+                                   'Skin.SetString(Background.DialogImage,Green)'])
+        self.assertEqual(o.backgrounds(), [('green blur', 'special://skin/extras/backgrounds/blur/green_blur.jpg')])
+        looks = dict((s, v) for s, _t, v in o.kodi_looks())
+        self.assertEqual(looks['lookandfeel.skincolors'], [('الافتراضي', 'SKINDEFAULT'), ('Dark Grey', 'Dark Grey')])
+        self.assertEqual(len(looks['lookandfeel.font']), 2)
+        (title, items), = o.catalog()
+        self.assertEqual(title, 'Look')
+        self.assertEqual([i.label for i in items], ['انزلاق', 'Tags style', 'Wizard'])     # skin-only item dropped
+        self.assertEqual(items[0].toggle, 'Spotlight.EnableSlide')
+        self.assertEqual(items[1].string_setting, 'InfoTags.Style')
+        self.assertTrue(items[2].opens_window)
+
+    def test_cycle_setting_evaluates_conditions_before_running(self):
+        o = self.opts()
+        tags = o.catalog()[0][1][1]
+        self.assertEqual(o.commands_for(tags), ['Skin.SetString(InfoTags.Style,Pill)'])
+        self.fk.skin_strings['InfoTags.Style'] = 'Pill'
+        self.assertEqual(o.commands_for(tags), ['Skin.SetString(InfoTags.Style,Text)'])
+
+    def test_colour_change_and_full_undo(self):
+        from resources.lib.ux.skinoptions import LookChanger, undo_looks
+        self.fk.skin_strings['focuscolor.name'] = 'ff0091ea'
+        LookChanger(self.ctx).run(['Skin.SetString(focuscolor.name,ffe9b949)', 'Skin.SetBool(RevertSelectedText)',
+                                   'RunScript(x,$VAR[y])'], 'test')
+        self.assertEqual(self.fk.skin_strings['focuscolor.name'], 'ffe9b949')
+        self.assertNotIn('RunScript(x,$VAR[y])', self.fk.builtins)
+        LookChanger(self.ctx).run(['Skin.SetString(focuscolor.name,ff111111)'], 'again')
+        self.assertEqual(undo_looks(self.ctx), 2)
+        self.assertEqual(self.fk.skin_strings['focuscolor.name'], 'ff0091ea')     # the value before the first change
+        self.assertNotIn('RevertSelectedText', self.fk.skin_bools)
+
+    def test_save_and_apply_whole_look(self):
+        from resources.lib.ux.skinoptions import Looks
+        self.fk.skin_bools.add('Spotlight.EnableSlide')
+        self.fk.skin_strings['Background.Image'] = 'special://skin/a.jpg'
+        self.fk.settings['lookandfeel.skinzoom'] = 6
+        look = Looks(self.ctx).save('mine')
+        self.assertIn('Spotlight.EnableSlide', look['bools'])
+        self.fk.skin_bools.clear()
+        self.fk.skin_strings['Background.Image'] = 'special://skin/b.jpg'
+        self.fk.settings['lookandfeel.skinzoom'] = 0
+        Looks(self.ctx).apply(Looks(self.ctx).list()[0])
+        self.assertIn('Spotlight.EnableSlide', self.fk.skin_bools)
+        self.assertEqual(self.fk.skin_strings['Background.Image'], 'special://skin/a.jpg')
+        self.assertEqual(self.fk.settings['lookandfeel.skinzoom'], 6)
+
+
 # ------------------------------------------------------------------ ui controller
 class FakeDialogs(object):
     """Answers come from a queue; when it is empty every dialog is cancelled."""
@@ -600,6 +702,60 @@ class ControllerTest(Base):
         self.assertEqual(jload(self.user_file('hubs'))[0]['label'], 'Shows')
         self.assertTrue(self.host.closed)
         self.assertIn('RunScript(script.skinvariables,action=buildtemplate,force)', self.fk.builtins)
+
+    def customize(self):
+        from resources.lib.ui.customize import CustomizeView
+        c = self.controller()
+        c.goto('customize')
+        return c, CustomizeView(c)
+
+    def test_customize_pick_najd_colour(self):
+        c, v = self.customize()
+        from resources.lib.ux.skinoptions import SkinOptions
+        name, title, pal = SkinOptions(self.ctx).colour_settings()[0]
+        self.d.answers = [len(pal)]                  # first Najd colour (gold)
+        v.pick_colour(name, title, pal)
+        self.assertEqual(self.fk.skin_strings['focuscolor.name'], 'ffe9b949')
+        self.d.answers = [len(pal) + 10, 'e5484d']   # custom hex
+        v.pick_colour(name, title, pal)
+        self.assertEqual(self.fk.skin_strings['focuscolor.name'], 'ffe5484d')
+
+    def test_customize_settings_catalogue(self):
+        from resources.lib.ui.customize import SkinSettingsView
+        c, v = self.customize()
+        from resources.lib.ux.skinoptions import SkinOptions
+        title, items = SkinOptions(self.ctx).catalog()[0]
+        sv = SkinSettingsView(c, title, items)
+        rows = sv.rows()
+        self.assertEqual(rows[0].label2, 'غير مفعّل')
+        c.click(rows[0])
+        self.assertIn('Spotlight.EnableSlide', self.fk.skin_bools)
+        c.click(sv.rows()[1])
+        c.click(sv.rows()[1])
+        self.assertEqual(self.fk.skin_strings['InfoTags.Style'], 'Text')
+        self.d.answers = [True]
+        c.click(sv.rows()[2])
+        self.assertTrue(self.host.closed)
+        self.assertEqual(self.fk.builtins[-1], 'ActivateWindow(1130)')
+
+    def test_add_hub_section_with_widgets(self):
+        c, v = self.customize()
+        # name, icon (film), widget: ready list -> first source, no more widgets, confirm, rebuild later
+        self.d.answers = ['أطفال', 0, 0, 0, False, True, False]
+        v.add_section()
+        hubs = jload(self.user_file('hubs'))
+        hub = [h for h in hubs if h['window'] == '1104'][0]
+        self.assertEqual((hub['label'], hub['icon'], hub.get('disabled', '')),
+                         ('أطفال', 'special://skin/extras/icons/film.png', ''))
+        self.assertEqual(jload(self.user_file('1104widgets'))[0]['path'], 'videodb://recentlyaddedmovies/')
+
+    def test_bulk_widget_style(self):
+        c, v = self.customize()
+        self.d.answers = [2, True, False]            # "Poster", confirm, rebuild later
+        v.bulk('widget_style', self.ctx.skin.widget_styles())
+        self.assertTrue(all(w['widget_style'] == 'Poster' for w in jload(self.user_file('homewidgets'))))
+        # 1101widgets was already all Poster: nothing to write, so its user file is not created
+        self.assertFalse(os.path.exists(self.user_file('1101widgets')))
 
     def test_auto_fix_from_dashboard(self):
         c = self.controller()

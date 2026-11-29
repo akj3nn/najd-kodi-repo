@@ -24,7 +24,9 @@ class FakeKodi(object):
         self.logpath = logpath or profile_dir
         self.addons = {}
         self.directories = {}
-        self.settings = {'debug.showloginfo': False, 'lookandfeel.skinzoom': 0, 'lookandfeel.enablerssfeeds': True}
+        self.settings = {'debug.showloginfo': False, 'lookandfeel.skinzoom': 0, 'lookandfeel.enablerssfeeds': True,
+                         'lookandfeel.skincolors': 'SKINDEFAULT', 'lookandfeel.font': 'Default',
+                         'lookandfeel.skintheme': 'SKINDEFAULT'}
         self.skin_bools = set()
         self.skin_strings = {}
         self.props = {}
@@ -87,6 +89,16 @@ class FakeKodi(object):
         return ''
 
     def cond(self, c):
+        import re
+        c = c.strip()
+        if c.startswith('!'):
+            return not self.cond(c[1:])
+        m = re.match(r'^String\.IsEmpty\(Skin\.String\(([^)]+)\)\)$', c)
+        if m:
+            return not self.skin_strings.get(m.group(1))
+        m = re.match(r'^Skin\.String\(([^,)]+),([^)]*)\)$', c)
+        if m:
+            return self.skin_strings.get(m.group(1), '') == m.group(2)
         if c.startswith('Skin.HasSetting('):
             return c[16:-1] in self.skin_bools
         if c == 'Player.HasVideo':
@@ -99,6 +111,12 @@ class FakeKodi(object):
             self.skin_bools.add(cmd[13:-1])
         elif cmd.startswith('Skin.Reset('):
             self.skin_bools.discard(cmd[11:-1])
+            self.skin_strings.pop(cmd[11:-1], None)
+        elif cmd.startswith('Skin.ToggleSetting('):
+            self.skin_bools.symmetric_difference_update({cmd[19:-1]})
+        elif cmd.startswith('Skin.SetString('):
+            name, _, value = cmd[15:-1].partition(',')
+            self.skin_strings[name] = value
 
     def translate(self, path):
         for pre, real in (('special://skin/', self.skin_dir), ('special://profile/', self.profile_dir),
