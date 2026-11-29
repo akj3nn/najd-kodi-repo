@@ -417,7 +417,7 @@ class ThemesView(View):
             names = '، '.join(SECTIONS[i][0] for i in ids)
             _c, _k, summary = b.theme_look(tid)
             out.append(Row(title, '%d أقسام' % len(ok), '%s\nالأقسام: %s  •  العرض: %s\n%s' % (
-                desc, names, style, '  •  '.join(summary)), 'g_layout.png', 'FF' + accent[2:] if ok else DIM,
+                desc, names, style or 'حسب الصف', '  •  '.join(summary)), 'g_layout.png', 'FF' + accent[2:] if ok else DIM,
                 click=(lambda t=tid: self.apply(t)) if ok else None))
         return out
 

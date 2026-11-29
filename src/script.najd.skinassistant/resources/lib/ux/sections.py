@@ -144,7 +144,22 @@ THEMES = (
      'ff00b8d4', 'Poster'),
     ('offline', 'مكتبتي فقط', 'من ملفاتك فقط — بدون إنترنت', ('my_movies', 'my_tv'), 'ffffffff', 'Poster'),
     ('simple', 'بسيط', 'ثلاثة أقسام فقط وواجهة هادئة', ('movies', 'tv', 'arabic'), 'ffb0bec5', 'Landscape'),
+    ('glass', 'زجاجي هادئ', 'إحساس تطبيقات البث الأنيقة: قائمة علوية نصية، صورة كبيرة، بطاقات عريضة، زجاج داكن',
+     ('movies', 'tv', 'kids', 'my_movies', 'my_tv'), 'ffffffff', ''),
 )
+
+# Rows of the start page (AF3 homewidgets) for themes that design it too. '' style = keep each row's own style.
+THEME_HOME = {
+    'glass': (
+        ('أكمل المشاهدة', 'special://skin/extras/playlists/InProgressEpisodes.xsp', 'Landscape', False),
+        ('أفلام لم تكملها', 'special://skin/extras/playlists/InProgressMovies.xsp', 'Landscape', False),
+        ('الرائج هذا الأسبوع', 'trending_week:movie', 'Landscape', True),
+        ('أفضل 10 مسلسلات', 'top_rated:tv', 'Ranked', True),
+        ('جديد في السينما', 'now_playing:movie', 'Poster', True),
+        ('مسلسلات رائجة', 'trending_week:tv', 'Poster', True),
+        ('أحدث ما أُضيف لمكتبتي', 'videodb://recentlyaddedmovies/', 'Poster', False),
+    ),
+}
 
 
 # The rest of each theme's look. bg: Home background colour keyword (the skin's blur set); dialog: window
@@ -160,6 +175,12 @@ THEME_LOOK = {
                'bools': {'Textboxes.DisableAutoscroll': True, 'TMDbHelper.EnableBlur': False}},
     'otaku': {'bg': 'blue', 'dialog': 'Blue', 'zoom': 0, 'bools': {}},
     'offline': {'bg': 'classic', 'dialog': '', 'zoom': 0, 'bools': {'TMDbHelper.EnableBlur': False}},
+    'glass': {'bg': ('onyx', 'coal'), 'dialog': ('Onyx', 'Coal'), 'zoom': 0,
+              'bools': {'TMDbHelper.EnableBlur': True, 'HomeSwitcher.Vertical': False, 'HomeSwitcher.EnableIcons': False,
+                        'HomeSwitcher.DisableDate': True, 'Widgets.DisableNoResultsItem': True,
+                        'Widgets.EnableShowMore': False, 'Spotlight.EnableSlide': True, 'Labels.Autoscroll': False,
+                        'Background.DisableVideo': True},
+              'strings': {'InfoTags.Style': 'Pill', 'HomeSwitcher.Home.Mode': 'Standard'}},
     'simple': {'bg': 'slate', 'dialog': 'Slate', 'zoom': 4,
                'bools': {'TMDbHelper.EnableBlur': False, 'Background.DisableVideo': True,
                          'Spotlight.EnableSlide': False, 'Labels.Autoscroll': False}},
@@ -178,8 +199,11 @@ class SectionBuilder(object):
         return self.tmdb_ok or not SECTIONS[sid][3]
 
     def icon(self, sid):
+        return self.icon_named(SECTIONS[sid][1])
+
+    def icon_named(self, names):
         folder = os.path.join(self.skin.path, 'extras', 'icons')
-        for name in SECTIONS[sid][1]:
+        for name in names:
             if os.path.isfile(os.path.join(folder, name + '.png')):
                 return 'special://skin/extras/icons/%s.png' % name
         return ''
@@ -286,10 +310,23 @@ class SectionBuilder(object):
         if not ids:
             raise ValueError('هذا الثيم يحتاج إضافة TMDb Helper مفعّلة.')
         if self.af3:
-            return self._af3_hubs(ids, style, replace=True)
+            eds = self._af3_hubs(ids, style, replace=True)
+            home = self.home_rows(tid)
+            ref = self.ref('homewidgets')
+            if home and ref:
+                he = MenuEditor(self.ctx, ref)
+                he.replace_all(home, 'الصفحة الرئيسية للثيم «%s»' % title)
+                eds.append(he)
+            return eds
         main = next((r for r in self.skin.menus() if r.main), None)
         ed = MenuEditor(self.ctx, main)
-        ed.replace_all([self._item(sid, style) for sid in ids], 'الثيم «%s»' % title)
+        items = [self._item(sid, style) for sid in ids]
+        home = self.home_rows(tid)
+        if home:                                   # AF1/AF2: the start page becomes the first section
+            first = home[0]['path']
+            items.insert(0, {'label': 'الآن', 'icon': self.icon_named(('home', 'videoplay', 'video')), 'target': '',
+                             'path': 'ActivateWindow(Videos,"%s",return)' % first, 'widgets': home})
+        ed.replace_all(items, 'الثيم «%s»' % title)
         eds = [ed]
         tabs = self.ref(getattr(self.skin, 'TABS_MENU', '') or '')
         if tabs:
@@ -299,13 +336,31 @@ class SectionBuilder(object):
                 item['guid'] = new_guid(all_guids(ed.items))
             te = MenuEditor(self.ctx, tabs)
             items = []
-            for sid, item in zip(ids, ed.items):
+            for sid, item in zip(ids, ed.items[1:] if home else ed.items):
                 for label, path in LIBRARY_TABS.get(sid, ()):
                     items.append({'label': label, 'path': path, 'target': 'videos', 'icon': '',
                                   'sidemenu_guid': item['guid']})
             te.replace_all(items, 'تبويبات الثيم «%s»' % title)
             eds.append(te)
         return eds
+
+    def home_rows(self, tid):
+        """The theme's start-page rows that this box can show (installed playlists, TMDb Helper enabled)."""
+        out = []
+        for label, src, style, online in THEME_HOME.get(tid, ()):
+            if online and not self.tmdb_ok:
+                continue
+            if ':' in src and not src.startswith(('special://', 'videodb://')):
+                info, kind = src.split(':')
+                w = tmdb_list(info, kind, label, style)
+            else:
+                if src.startswith('special://skin/') and not os.path.exists(self.ctx.kodi.translate(src)):
+                    continue
+                w = {'label': label, 'path': src, 'target': 'videos', 'widget_style': style}
+            if w.get('widget_style') not in self.styles:
+                w.pop('widget_style', None)
+            out.append(w)
+        return out
 
     def theme_look(self, tid):
         """(skin_commands, kodi_settings, summary_lines) that give the theme its whole look, using only what the
@@ -340,8 +395,12 @@ class SectionBuilder(object):
         for name, want in look.get('bools', {}).items():
             if o.has_bool(name):
                 cmds.append('Skin.SetBool(%s)' % name if want else 'Skin.Reset(%s)' % name)
-        if look.get('bools'):
-            summary.append('خيارات السكن: %d' % len([n for n in look['bools'] if o.has_bool(n)]))
+        strings = [(n, v) for n, v in look.get('strings', {}).items()
+                   if ('skin.string(%s' % n).lower() in o.index.lower()]
+        cmds += ['Skin.SetString(%s,%s)' % (n, v) for n, v in strings]
+        n_opts = len([n for n in look.get('bools', {}) if o.has_bool(n)]) + len(strings)
+        if n_opts:
+            summary.append('خيارات السكن: %d' % n_opts)
         cmds += o.texture_commands()          # AF1/AF2: the focus highlight textures follow the new colours
         kodi = {}
         if look.get('zoom') is not None:
