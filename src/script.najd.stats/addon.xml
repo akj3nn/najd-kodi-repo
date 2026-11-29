@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="script.najd.stats" name="إحصائيات نجد" version="1.0.0" provider-name="علي">
+  <requires><import addon="xbmc.python" version="3.0.1"/></requires>
+  <extension point="xbmc.python.script" library="default.py"><provides>executable video</provides></extension>
+  <extension point="xbmc.python.pluginsource" library="default.py"><provides>video</provides></extension>
+  <extension point="xbmc.service" library="service.py"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="ar_SA">إحصائيات المشاهدة: الأفلام والساعات والممثلون والسجل والإنجازات</summary>
+    <summary lang="en_GB">إحصائيات المشاهدة: الأفلام والساعات والممثلون والسجل والإنجازات</summary>
+    <description lang="ar_SA">لوحة عربية لإحصائيات مشاهدتك في كودي: عدد الأفلام والحلقات المشاهدة، ساعات المشاهدة، أكثر الممثلين ظهوراً في ما شاهدت، سجل المشاهدة، سلسلة الأيام المتتالية، وإنجازات تُفتح كلما شاهدت أكثر. تعمل محلياً بالكامل ولا ترسل شيئاً إلى الإنترنت.</description>
+    <description lang="en_GB">لوحة عربية لإحصائيات مشاهدتك في كودي: عدد الأفلام والحلقات المشاهدة، ساعات المشاهدة، أكثر الممثلين ظهوراً في ما شاهدت، سجل المشاهدة، سلسلة الأيام المتتالية، وإنجازات تُفتح كلما شاهدت أكثر. تعمل محلياً بالكامل ولا ترسل شيئاً إلى الإنترنت.</description>
+    <platform>all</platform><license>MIT</license>
+    <assets><icon>icon.png</icon><fanart>fanart.jpg</fanart></assets>
+  </extension>
+</addon>

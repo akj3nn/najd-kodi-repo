@@ -1,0 +1,72 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_GB\n"
+
+msgctxt "#32001"
+msgid "تسجيل المشاهدة"
+msgstr ""
+
+msgctxt "#32002"
+msgid "العرض"
+msgstr ""
+
+msgctxt "#32003"
+msgid "البيانات"
+msgstr ""
+
+msgctxt "#32010"
+msgid "تسجيل المشاهدة في الخلفية"
+msgstr ""
+
+msgctxt "#32011"
+msgid "تحسب الإضافة الوقت الفعلي لكل مشاهدة (بدون الإيقاف المؤقت والتقديم) لسجل المشاهدة والسلاسل."
+msgstr ""
+
+msgctxt "#32012"
+msgid "أقل مدة تُسجَّل (ثانية)"
+msgstr ""
+
+msgctxt "#32013"
+msgid "المشاهدات الأقصر من هذا لا تُحفظ في السجل."
+msgstr ""
+
+msgctxt "#32014"
+msgid "تجاهل الفيديوهات الأقصر من (دقيقة)"
+msgstr ""
+
+msgctxt "#32015"
+msgid "للتجاهل التلقائي للإعلانات والمقاطع القصيرة."
+msgstr ""
+
+msgctxt "#32016"
+msgid "تسجيل الملفات والبث خارج المكتبة"
+msgstr ""
+
+msgctxt "#32017"
+msgid "الفيديوهات التي ليست أفلاماً أو حلقات في المكتبة."
+msgstr ""
+
+msgctxt "#32020"
+msgid "استخدام تاريخ «آخر مشاهدة» من المكتبة"
+msgstr ""
+
+msgctxt "#32021"
+msgid "يملأ السجل والسلاسل بما شوهد قبل تثبيت الإضافة."
+msgstr ""
+
+msgctxt "#32022"
+msgid "حساب الفيديوهات خارج المكتبة في الساعات"
+msgstr ""
+
+msgctxt "#32024"
+msgid "عدد الممثلين في القائمة"
+msgstr ""
+
+msgctxt "#32030"
+msgid "حذف سجل المشاهدة"
+msgstr ""
+
+msgctxt "#32031"
+msgid "يحذف سجل الإضافة فقط؛ لا يغيّر حالة المشاهدة في المكتبة."
+msgstr ""

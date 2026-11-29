@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings version="1">
+  <section id="script.najd.stats">
+    <category id="logging" label="32001">
+      <group id="1">
+        <setting id="enabled" type="boolean" label="32010" help="32011">
+          <level>0</level><default>true</default><control type="toggle"/>
+        </setting>
+        <setting id="min_watch_sec" type="integer" label="32012" help="32013">
+          <level>0</level><default>60</default>
+          <constraints><minimum>10</minimum><step>10</step><maximum>600</maximum></constraints>
+          <control type="slider" format="integer"><popup>false</popup></control>
+        </setting>
+        <setting id="min_length_min" type="integer" label="32014" help="32015">
+          <level>0</level><default>5</default>
+          <constraints><minimum>0</minimum><step>1</step><maximum>30</maximum></constraints>
+          <control type="slider" format="integer"><popup>false</popup></control>
+        </setting>
+        <setting id="log_other" type="boolean" label="32016" help="32017">
+          <level>0</level><default>true</default><control type="toggle"/>
+        </setting>
+      </group>
+    </category>
+    <category id="display" label="32002">
+      <group id="1">
+        <setting id="use_library_dates" type="boolean" label="32020" help="32021">
+          <level>0</level><default>true</default><control type="toggle"/>
+        </setting>
+        <setting id="count_other" type="boolean" label="32022">
+          <level>0</level><default>true</default><control type="toggle"/>
+        </setting>
+        <setting id="actors_max" type="integer" label="32024">
+          <level>0</level><default>100</default>
+          <constraints><minimum>10</minimum><step>10</step><maximum>300</maximum></constraints>
+          <control type="slider" format="integer"><popup>false</popup></control>
+        </setting>
+      </group>
+    </category>
+    <category id="data" label="32003">
+      <group id="1">
+        <setting id="clear_log" type="action" label="32030" help="32031">
+          <level>0</level><data>RunScript(script.najd.stats,clear_log)</data>
+          <constraints><allowempty>true</allowempty></constraints>
+          <control type="button" format="action"/>
+        </setting>
+      </group>
+    </category>
+  </section>
+</settings>
