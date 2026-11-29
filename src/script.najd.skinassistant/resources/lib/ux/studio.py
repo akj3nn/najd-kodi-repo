@@ -6,7 +6,7 @@ skin reads live (accent colour, colour schemes, Home background, window backgrou
 are applied immediately, so the home screen on the right shows the result while choosing. Options that need
 the skin to rebuild or reload (widget style, interface size, Kodi colour/font themes) are collected and applied
 on «تطبيق». «إلغاء» puts every live change back exactly as it was when the designer opened."""
-from resources.lib.ux.skinoptions import NAJD_PALETTE, LookChanger, SkinOptions, split_args, _SKIN_CMD
+from resources.lib.ux.skinoptions import NAJD_PALETTE, LookChanger, SkinOptions, restore_setting, snapshot_setting
 
 LIVE, LATER = 'live', 'later'
 
@@ -72,7 +72,7 @@ class ThemeStudio(object):
         if bgs:
             cur = o.current_string('Background.Image')
             vals = [_v('الافتراضي', '')] + [_v(l.replace(' (ضبابي)', ''), p, '', p) for l, p in bgs]
-            out.append(StudioOption('background', 'خلفية الرئيسية', '%d خلفية من السكن.' % len(bgs), vals,
+            out.append(StudioOption('background', 'خلفية السكن', 'الخلفية خلف القوائم والنوافذ (%d من السكن).' % len(bgs), vals,
                                     next((i for i, v in enumerate(vals) if v[1] == cur), 0)))
         dialogs = o.dialog_backgrounds()
         if dialogs:
@@ -134,7 +134,7 @@ class ThemeStudio(object):
         if opt.key.startswith('colour:'):
             return ['Skin.SetString(%s,%s)' % (opt.setting, p) if p else 'Skin.Reset(%s)' % opt.setting]
         if opt.key == 'background':
-            return ['Skin.SetString(Background.Image,%s)' % p if p else 'Skin.Reset(Background.Image)']
+            return self.o.background_commands(p)
         if opt.key == 'dialog':
             return ['Skin.SetString(%s,%s)' % (self.o.DIALOG_IMAGE, p) if p else 'Skin.Reset(%s)' % self.o.DIALOG_IMAGE]
         if opt.key.startswith('bool:'):
@@ -144,12 +144,9 @@ class ThemeStudio(object):
 
     def _remember(self, cmds):
         for cmd in cmds:
-            m = _SKIN_CMD.match(cmd)
-            if m:
-                name = split_args(m.group(2))[0]
-                if name not in self.session:
-                    self.session[name] = {'bool': self.kodi.cond('Skin.HasSetting(%s)' % name),
-                                          'string': self.kodi.info('Skin.String(%s)' % name)}
+            name, state = snapshot_setting(self.kodi, self.ctx.skin, cmd)
+            if name and name not in self.session:
+                self.session[name] = state
 
     def choose(self, opt, index):
         """Select a value. Live options are applied right away; the others wait for apply()."""
@@ -203,12 +200,7 @@ class ThemeStudio(object):
     def cancel(self):
         """Put every live change back as it was when the designer opened."""
         for name, was in self.session.items():
-            if was.get('string'):
-                self.kodi.builtin('Skin.SetString(%s,%s)' % (name, was['string']))
-            elif was.get('bool'):
-                self.kodi.builtin('Skin.SetBool(%s)' % name)
-            else:
-                self.kodi.builtin('Skin.Reset(%s)' % name)
+            restore_setting(self.kodi, name, was)
         if self.session:
             self.ctx.changes.add('look', 'صمم ثيمك: إلغاء %d تغيير' % len(self.session))
         n = len(self.session)
@@ -246,6 +238,10 @@ class ThemeStudio(object):
         if kodi_vals:
             LookChanger(self.ctx).set_kodi(kodi_vals, 'صمم ثيمك')
             out['reload'] = True
+        if any(n in self.session for n in ('focuscolor.name', 'gradientcolor.name')):
+            for cmd in self.o.texture_commands():      # AF1/AF2: rebuild the highlight textures
+                self.kodi.builtin(cmd)
+            out['reload'] = out['reload'] or bool(self.o.texture_commands())
         if self.session:
             out['summary'].insert(0, '%d تغيير مباشر في المظهر' % len(self.session))
             self.ctx.changes.add('look', 'صمم ثيمك: اعتماد %d تغيير' % len(self.session))

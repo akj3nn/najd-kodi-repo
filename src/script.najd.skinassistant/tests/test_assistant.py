@@ -513,6 +513,19 @@ class UxTest(Base):
         self.assertEqual(self.fk.settings['lookandfeel.skinzoom'], 0)
         self.assertTrue(self.fk.settings['lookandfeel.enablerssfeeds'])
 
+    def test_saved_file_names_are_ascii(self):
+        # some Kodi systems run Python with an ASCII file-system encoding (found on a real Kodi 20)
+        from resources.lib.ux.layouts import Layouts
+        from resources.lib.ux.skinoptions import Looks
+        Layouts(self.ctx).save('قبل الثيم «نجد» 16:29')
+        Looks(self.ctx).save('مظهر السهرة')
+        Looks(self.ctx).save('مظهر السهرة')           # same name replaces, does not duplicate
+        names = os.listdir(Layouts(self.ctx).root) + os.listdir(Looks(self.ctx).root)
+        self.assertEqual(len(names), 2)
+        self.assertTrue(all(n.encode('ascii') for n in names))
+        self.assertEqual(Looks(self.ctx).list()[0]['name'], 'مظهر السهرة')
+        self.assertEqual(Layouts(self.ctx).list()[0]['name'], 'قبل الثيم «نجد» 16:29')
+
     def test_settings_missing_from_skin_are_never_touched(self):
         from resources.lib.ux.presets import SkinSettings
         self.assertEqual(SkinSettings(self.ctx).apply([('Not.In.Skin', True)], 'x'), [])

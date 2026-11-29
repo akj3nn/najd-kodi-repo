@@ -6,13 +6,15 @@ from resources.lib.skins.base import SkinVariablesSkin, load_json_list
 
 
 class ArcticFuseClassic(SkinVariablesSkin):
-    """Arctic Fuse 1 and 2: `homemenu` items carry their own submenu and widgets."""
+    """Arctic Fuse 1 and 2 (checked on a running Kodi): the sections in the side bar are `sidemenu` (each with its
+    own widgets); `homemenu` holds the tabs shown under a section, linked to it by `sidemenu_guid`."""
     family = 'arctic_fuse'
     family_title = 'Arctic Fuse'
-    MAIN_MENU = 'homemenu'
+    MAIN_MENU = 'sidemenu'
+    TABS_MENU = 'homemenu'
     MENU_TITLES = {
-        'homemenu': 'القائمة الرئيسية',
-        'sidemenu': 'القائمة الجانبية',
+        'sidemenu': 'الأقسام الرئيسية (الشريط الجانبي)',
+        'homemenu': 'تبويبات الأقسام',
         'searchmenu': 'قائمة البحث',
         'powermainmenu': 'قائمة الطاقة',
         'options-tray': 'شريط الخيارات',

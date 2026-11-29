@@ -12,9 +12,16 @@ from resources.lib.core import safeio
 from resources.lib.skins.base import load_json_list
 
 
-def _safe_name(name):
-    name = re.sub(r'[\\/:*?"<>|]+', '_', name).strip() or 'layout'
-    return name[:60]
+def ascii_name(name, prefix, used):
+    """A file name that is always plain ASCII. Some Kodi systems run Python with an ASCII file-system
+    encoding, where a folder named in Arabic cannot be created; the real name is kept inside the file."""
+    base = re.sub(r'[^A-Za-z0-9_-]+', '-', name).strip('-')[:30]
+    stem = '%s-%s%s' % (prefix, time.strftime('%Y%m%d-%H%M%S'), ('-' + base) if base else '')
+    out, n = stem, 1
+    while out in used:
+        n += 1
+        out = '%s-%d' % (stem, n)
+    return out
 
 
 class Layouts(object):
@@ -35,9 +42,11 @@ class Layouts(object):
 
     def save(self, name):
         refs = [r for r in self.ctx.skin.menus()]
-        folder = os.path.join(self.root, _safe_name(name))
-        if os.path.isdir(folder):
-            shutil.rmtree(folder)
+        for m in self.list():                       # saving under an existing name replaces it
+            if m.get('name') == name:
+                shutil.rmtree(m['folder'], ignore_errors=True)
+        used = os.listdir(self.root) if os.path.isdir(self.root) else []
+        folder = os.path.join(self.root, ascii_name(name, 'layout', used))
         os.makedirs(folder)
         files = []
         for r in refs:

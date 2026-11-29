@@ -7,6 +7,8 @@
     RunScript(script.najd.skinassistant,quickscan)        quick scan in the background, notify the result
     RunScript(script.najd.skinassistant,rebuild)          regenerate the home screen
     RunScript(script.najd.skinassistant,studio)           «صمم ثيمك»: live theme designer over the home screen
+    RunScript(script.najd.skinassistant,theme=najd)       apply a ready theme directly (najd, arab, asia, world,
+                                                          series, cinema, family, otaku, offline, simple)
 """
 import sys
 
@@ -47,6 +49,19 @@ def main():
             fix_rebuild_home(ctx)
         except Exception as exc:
             xbmcgui.Dialog().notification('مساعد سكن نجد', str(exc), xbmcgui.NOTIFICATION_ERROR, 5000)
+        return
+    if isinstance(args.get('theme'), str):
+        from resources.lib.ux.sections import THEMES, apply_theme
+        tid = args['theme']
+        if tid not in [t[0] for t in THEMES]:
+            return xbmcgui.Dialog().notification('مساعد سكن نجد', 'ثيم غير معروف: %s' % tid, xbmcgui.NOTIFICATION_ERROR)
+        try:
+            summary = apply_theme(ctx, tid)
+            xbmcgui.Dialog().notification('مساعد سكن نجد', '، '.join(summary[:2]), xbmcgui.NOTIFICATION_INFO, 4000)
+        except Exception as exc:
+            import traceback
+            ctx.kodi.log_error('theme %s failed: %s\n%s' % (tid, exc, traceback.format_exc()))
+            xbmcgui.Dialog().notification('مساعد سكن نجد', str(exc), xbmcgui.NOTIFICATION_ERROR, 6000)
         return
     if 'studio' in args:
         from resources.lib.ui.dialogs import Dialogs

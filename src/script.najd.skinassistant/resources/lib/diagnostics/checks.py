@@ -198,6 +198,27 @@ def check_menus(scan):
     for (pid, state), where in addon_hits.items():
         out.append(_addon_issue_obj(pid, state, where, CAT_MENUS, 'اختصارات'))
     out.extend(check_empty_hubs(scan))
+    out.extend(check_orphan_tabs(scan))
+    return out
+
+
+def check_orphan_tabs(scan):
+    """Arctic Fuse 1/2: a tab (homemenu) shows only under the section (sidemenu) its sidemenu_guid names."""
+    skin, out = scan.skin, []
+    tabs_name = getattr(skin, 'TABS_MENU', None)
+    if not tabs_name:
+        return out
+    loaded = dict((ref.name, menu) for ref, menu in scan.menus())
+    main, tabs = loaded.get(skin.MAIN_MENU), loaded.get(tabs_name)
+    if not main or not tabs:
+        return out
+    guids = set(it.get('guid') for it in main.items if isinstance(it, dict))
+    lost = [scan.kodi.localize(it.get('label', '')) or '(بدون اسم)' for it in tabs.items
+            if isinstance(it, dict) and it.get('sidemenu_guid') and it['sidemenu_guid'] not in guids]
+    if lost:
+        out.append(Issue('tabs_orphan', CAT_MENUS, LOW, 'تبويبات لا تظهر (%d)' % len(lost),
+                         'هذه التبويبات مرتبطة بقسم لم يعد موجوداً في الشريط الجانبي: %s' % _names(lost),
+                         'اربطها بقسم من «إدارة Home» أو احذفها.'))
     return out
 
 

@@ -115,6 +115,15 @@ SECTIONS = {
         ('لم أشاهدها', 'special://skin/extras/playlists/UnwatchedTVShows.xsp')]), False),
 }
 
+# AF1/AF2 tabs under a section (browse the library). Online sections need none: their rows are the content.
+LIBRARY_TABS = {
+    'movies': (('مكتبة الأفلام', 'library://video/movies/titles.xml/'), ('حسب النوع', 'library://video/movies/genres.xml/')),
+    'tv': (('مكتبة المسلسلات', 'library://video/tvshows/titles.xml/'), ('حسب النوع', 'library://video/tvshows/genres.xml/')),
+    'my_movies': (('كل أفلامي', 'library://video/movies/titles.xml/'), ('حسب النوع', 'library://video/movies/genres.xml/'),
+                  ('حسب السنة', 'library://video/movies/years.xml/')),
+    'my_tv': (('كل مسلسلاتي', 'library://video/tvshows/titles.xml/'), ('حسب النوع', 'library://video/tvshows/genres.xml/')),
+}
+
 # id: (title, description, [section ids], accent ARGB, widget style)
 THEMES = (
     ('najd', 'نجد الكلاسيكي', 'متوازن للعائلة العربية', ('movies', 'tv', 'arabic', 'korean', 'anime', 'kids'),
@@ -281,7 +290,22 @@ class SectionBuilder(object):
         main = next((r for r in self.skin.menus() if r.main), None)
         ed = MenuEditor(self.ctx, main)
         ed.replace_all([self._item(sid, style) for sid in ids], 'الثيم «%s»' % title)
-        return [ed]
+        eds = [ed]
+        tabs = self.ref(getattr(self.skin, 'TABS_MENU', '') or '')
+        if tabs:
+            # AF1/AF2: the old tabs belong to sections that no longer exist; give library sections browse tabs
+            from resources.lib.menus.model import new_guid, all_guids
+            for item in ed.items:
+                item['guid'] = new_guid(all_guids(ed.items))
+            te = MenuEditor(self.ctx, tabs)
+            items = []
+            for sid, item in zip(ids, ed.items):
+                for label, path in LIBRARY_TABS.get(sid, ()):
+                    items.append({'label': label, 'path': path, 'target': 'videos', 'icon': '',
+                                  'sidemenu_guid': item['guid']})
+            te.replace_all(items, 'تبويبات الثيم «%s»' % title)
+            eds.append(te)
+        return eds
 
     def theme_look(self, tid):
         """(skin_commands, kodi_settings, summary_lines) that give the theme its whole look, using only what the
@@ -298,12 +322,14 @@ class SectionBuilder(object):
             summary.append('ثيم ألوان السكن: %s' % scheme[0])
         elif any(n == 'focuscolor.name' for n, _t, _p in o.colour_settings()):
             cmds += o.accent_commands(accent)
+            if any(n == 'gradientcolor.name' for n, _t, _p in o.colour_settings()):
+                cmds.append('Skin.SetString(gradientcolor.name,%s)' % accent)     # AF1/AF2 focus bubble
             summary.append('لون التمييز: #%s' % accent[2:].upper())
         bgs = look.get('bg')
         bg = next((p for p in (o.background_for(k) for k in (bgs if isinstance(bgs, tuple) else (bgs,))) if p), None)
         if bg:
-            cmds.append('Skin.SetString(Background.Image,%s)' % bg)
-            summary.append('خلفية الرئيسية: %s' % bg.rsplit('/', 1)[-1].rsplit('.', 1)[0].replace('_', ' '))
+            cmds += o.background_commands(bg)
+            summary.append('خلفية السكن: %s' % next((l for l, p in o.backgrounds() if p == bg), bg))
         dialogs = dict((v, l) for l, v in o.dialog_backgrounds())
         wanted = look.get('dialog')
         wanted = wanted if isinstance(wanted, tuple) else (wanted,) if wanted is not None else ()
@@ -316,8 +342,31 @@ class SectionBuilder(object):
                 cmds.append('Skin.SetBool(%s)' % name if want else 'Skin.Reset(%s)' % name)
         if look.get('bools'):
             summary.append('خيارات السكن: %d' % len([n for n in look['bools'] if o.has_bool(n)]))
+        cmds += o.texture_commands()          # AF1/AF2: the focus highlight textures follow the new colours
         kodi = {}
         if look.get('zoom') is not None:
             kodi['lookandfeel.skinzoom'] = look['zoom']
             summary.append('حجم الواجهة: %+d%%' % look['zoom'] if look['zoom'] else 'حجم الواجهة: الأصلي')
         return cmds, kodi, summary
+
+
+def apply_theme(ctx, tid, rebuild=True):
+    """Apply a whole theme without any dialog (RunScript(script.najd.skinassistant,theme=<id>)).
+    Saves the current layout and look first, exactly like the window does. Returns the summary lines."""
+    import time
+    from resources.lib.ux.layouts import Layouts
+    from resources.lib.ux.skinoptions import LookChanger, Looks
+    b = SectionBuilder(ctx)
+    title = b.theme(tid)[1]
+    eds = b.theme_editors(tid)
+    cmds, kodi_vals, summary = b.theme_look(tid)
+    stamp = time.strftime('%H:%M')
+    Layouts(ctx).save('قبل الثيم «%s» %s' % (title, stamp))
+    Looks(ctx).save('قبل الثيم «%s» %s' % (title, stamp))
+    for e in eds:
+        e.save('الثيم «%s»' % title)
+    LookChanger(ctx).run(cmds, 'مظهر الثيم «%s»' % title)
+    LookChanger(ctx).set_kodi(kodi_vals, 'مظهر الثيم «%s»' % title)
+    if rebuild:
+        ctx.skin.rebuild_home()
+    return summary

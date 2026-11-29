@@ -269,14 +269,25 @@ class SkinOptions(object):
         """Set the highlight colour like the skin's own wizard does: a coloured highlight uses dark
         selected text (RevertSelectedText), the default white highlight does not."""
         name = 'focuscolor.name'
-        if not value or value.lower() == 'ffffffff':
+        if not value:
             cmds = ['Skin.Reset(%s)' % name]
             if self.has_bool('RevertSelectedText'):
                 cmds.append('Skin.Reset(RevertSelectedText)')
             return cmds
+        if value.lower() == 'ffffffff':
+            # white must be set explicitly: the skin's default highlight is not white everywhere (AF1/AF2: pink).
+            # A white highlight needs dark text: AF1/AF2 call it InvertSelectedText, AF3 shows it by default.
+            cmds = ['Skin.SetString(%s,ffffffff)' % name]
+            if self.has_bool('RevertSelectedText'):
+                cmds.append('Skin.Reset(RevertSelectedText)')
+            if self.has_bool('InvertSelectedText'):
+                cmds.append('Skin.SetBool(InvertSelectedText)')
+            return cmds
         cmds = ['Skin.SetString(%s,%s)' % (name, value.lower())]
         if self.has_bool('RevertSelectedText'):
             cmds.append('Skin.SetBool(RevertSelectedText)')
+        if self.has_bool('InvertSelectedText'):
+            cmds.append('Skin.Reset(InvertSelectedText)')
         return cmds
 
     def background_for(self, keyword):
@@ -291,6 +302,28 @@ class SkinOptions(object):
             if keyword in p.rsplit('/', 1)[-1].lower():
                 return p
         return None
+
+    def background_commands(self, path):
+        """Set the skin background like the skin's own wizard: it also asks TMDb Helper to prepare the blurred
+        copy (the skin passes a variable there; here the real path is known)."""
+        if not path:
+            return ['Skin.Reset(Background.Image)']
+        cmds = ['Skin.SetString(Background.Image,%s)' % path]
+        if 'blur_image=' in self.index and (self.kodi.addon('plugin.video.themoviedb.helper') or {}).get('enabled'):
+            cmds.append('RunScript(plugin.video.themoviedb.helper,blur_image=%s,prefix=SimpleBackground)' % path)
+        return cmds
+
+    COLOUR_TEMPLATES = 'skinvariables-build-colortemplates.json'
+
+    def texture_commands(self):
+        """AF1/AF2 draw the focus highlight from textures script.texturemaker generates from the colours; the
+        skin rebuilds them with its own routine after a colour change. Empty for skins without it (AF3)."""
+        if not os.path.isfile(os.path.join(self.skin.path, 'shortcuts', self.COLOUR_TEMPLATES)):
+            return []
+        if not (self.kodi.addon('script.texturemaker') or {}).get('enabled'):
+            return []
+        return ['RunScript(script.skinvariables,run_executebuiltin=special://skin/shortcuts/%s,use_rules)'
+                % self.COLOUR_TEMPLATES]
 
     def scheme_for_accent(self, accent):
         for label, acc, actions in self.schemes():
@@ -370,6 +403,32 @@ class SkinOptions(object):
         return cmds
 
 
+def snapshot_setting(kodi, skin, cmd):
+    """(name, previous_state) for a Skin.* command, reading only the setting type it touches: asking Kodi
+    for the other type registers an empty setting of that type in the skin's settings file."""
+    m = _SKIN_CMD.match(cmd)
+    if not m:
+        return None, None
+    verb = m.group(1).lower()
+    name = split_args(m.group(2))[0]
+    if verb in ('setstring', 'setnumeric'):
+        is_string = True
+    elif verb in ('setbool', 'togglesetting'):
+        is_string = False
+    else:                                   # Reset: decide from how the skin itself reads the setting
+        is_string = ('Skin.String(%s' % name).lower() in skin.xml_text_index().lower()
+    if is_string:
+        return name, {'string': kodi.info('Skin.String(%s)' % name), 'bool': False, 'type': 'string'}
+    return name, {'bool': kodi.cond('Skin.HasSetting(%s)' % name), 'string': '', 'type': 'bool'}
+
+
+def restore_setting(kodi, name, was):
+    if was.get('type') == 'string' or was.get('string'):
+        kodi.builtin('Skin.SetString(%s,%s)' % (name, was['string']) if was.get('string') else 'Skin.Reset(%s)' % name)
+    else:
+        kodi.builtin('Skin.SetBool(%s)' % name if was.get('bool') else 'Skin.Reset(%s)' % name)
+
+
 class LookChanger(object):
     """Runs skin builtins while remembering what each touched setting was, for a full undo."""
 
@@ -378,11 +437,11 @@ class LookChanger(object):
         self.kodi = ctx.kodi
         self.ss = SkinSettings(ctx)
 
-    def _remember(self, undo, name):
+    def _remember(self, undo, cmd):
         bucket = undo.setdefault('looks', {}).setdefault(self.ctx.skin.id, {})
-        if name not in bucket:
-            bucket[name] = {'bool': self.kodi.cond('Skin.HasSetting(%s)' % name),
-                            'string': self.kodi.info('Skin.String(%s)' % name)}
+        name, state = snapshot_setting(self.kodi, self.ctx.skin, cmd)
+        if name and name not in bucket:
+            bucket[name] = state
 
     def run(self, commands, reason):
         """Execute commands; returns (done, skipped). Commands with unresolved variables are skipped."""
@@ -392,10 +451,7 @@ class LookChanger(object):
             if '$' in cmd:
                 skipped.append(cmd)
                 continue
-            m = _SKIN_CMD.match(cmd)
-            if m:
-                name, _value = split_args(m.group(2))
-                self._remember(undo, name)
+            self._remember(undo, cmd)
             self.kodi.builtin(cmd)
             done.append(cmd)
         self.ss._save_undo(undo)
@@ -413,12 +469,7 @@ def undo_looks(ctx):
     undo = ss._undo()
     bucket = undo.get('looks', {}).pop(ctx.skin.id, {})
     for name, was in bucket.items():
-        if was.get('string'):
-            ctx.kodi.builtin('Skin.SetString(%s,%s)' % (name, was['string']))
-        elif was.get('bool'):
-            ctx.kodi.builtin('Skin.SetBool(%s)' % name)
-        else:
-            ctx.kodi.builtin('Skin.Reset(%s)' % name)
+        restore_setting(ctx.kodi, name, was)
     ss._save_undo(undo)
     if bucket:
         ctx.changes.add('look_undo', 'استعادة %d إعداد مظهر' % len(bucket))
@@ -446,7 +497,12 @@ class Looks(object):
     def save(self, name):
         look = SkinOptions(self.ctx).capture()
         look.update({'name': name, 'time': time.time(), 'skin': self.ctx.skin.id, 'skin_version': self.ctx.skin.version})
-        fname = re.sub(r'[\\/:*?"<>|]+', '_', name).strip()[:60] or 'look'
+        from resources.lib.ux.layouts import ascii_name
+        for old in self.list():                      # saving under an existing name replaces it
+            if old.get('name') == name:
+                self.delete(old)
+        used = [f[:-5] for f in os.listdir(self.root)] if os.path.isdir(self.root) else []
+        fname = ascii_name(name, 'look', used)
         safeio.atomic_write(os.path.join(self.root, fname + '.json'), json.dumps(look, ensure_ascii=False, indent=1),
                             safeio.validate_json_text)
         self.ctx.changes.add('look_save', 'حفظ المظهر «%s»' % name)
