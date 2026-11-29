@@ -594,6 +594,78 @@ class AppearanceTest(Base):
         self.assertEqual(self.fk.settings['lookandfeel.skinzoom'], 6)
 
 
+# ------------------------------------------------------------------ ready sections and themes
+class SectionsTest(Base):
+    def builder(self):
+        from resources.lib.ux.sections import SectionBuilder
+        return SectionBuilder(self.ctx)
+
+    def test_discover_paths(self):
+        from resources.lib.ux.sections import SECTIONS
+        ko = SECTIONS['korean'][2][0]['path']
+        self.assertTrue(ko.startswith('plugin://plugin.video.themoviedb.helper/?info=discover&tmdb_type=tv&'))
+        self.assertIn('with_original_language=ko', ko)
+        self.assertIn('with_id=True', ko)
+        self.assertIn('reload=$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]', ko)
+        kids = [w['path'] for w in SECTIONS['kids'][2] if '10751|16' in w['path']]
+        self.assertTrue(kids and all('with_separator=OR' in p for p in kids))
+        self.assertIn('with_origin_country=SA|AE|KW|QA|BH|OM', SECTIONS['gulf'][2][0]['path'])
+        new_tv = [w for w in SECTIONS['turkish'][2] if 'first_air_date.desc' in w['path']]
+        self.assertIn('first_air_date.lte=t-0', new_tv[0]['path'])
+        for sid, (title, icons, widgets, _n) in SECTIONS.items():
+            self.assertTrue(title and icons and widgets, sid)
+
+    def test_rows_on_home(self):
+        b = self.builder()
+        eds = b.add_sections(['korean', 'anime'], 'rows')
+        eds[0].save()
+        data = jload(self.user_file('homewidgets'))
+        added = data[5:]
+        self.assertEqual(len(added), 6)
+        self.assertTrue(added[0]['label'].startswith('كوري'))
+        self.assertTrue(all(w.get('widget_style') in (None, 'Poster', 'Landscape') for w in added))
+
+    def test_af3_new_hub_uses_free_slot(self):
+        b = self.builder()
+        self.assertEqual(b.free_slots(), 1)
+        self.assertRaises(ValueError, b.add_sections, ['korean', 'anime'])
+        for e in b.add_sections(['turkish']):
+            e.save()
+        hub = [h for h in jload(self.user_file('hubs')) if h['window'] == '1104'][0]
+        self.assertEqual((hub['label'], hub['disabled']), ('تركي', ''))
+        self.assertTrue(any('with_original_language=tr' in w['path'] for w in jload(self.user_file('1104widgets'))))
+        sub = self.user_file('1104submenu')
+        self.assertTrue(not os.path.exists(sub) or jload(sub) == [])     # already empty: nothing to write
+
+    def test_theme_replaces_hubs_and_colours(self):
+        from resources.lib.ui.customize import ThemesView
+        from resources.lib.ui.controller import Controller
+        d, host = FakeDialogs(), FakeHost()
+        c = Controller(self.ctx, d, host, '')
+        c.goto('customize')
+        d.answers = [True, False]             # confirm, rebuild later
+        ThemesView(c).apply('simple')
+        hubs = jload(self.user_file('hubs'))
+        self.assertEqual([h['label'] for h in hubs], ['أفلام', 'مسلسلات', 'عربي'])
+        self.assertTrue(all(h['disabled'] == '' for h in hubs))
+        self.assertEqual([h['window'] for h in hubs], ['1101', '1102', '1104'])
+        self.assertTrue(all(w.get('widget_style') == 'Landscape' for w in jload(self.user_file('1102widgets'))))
+        self.assertEqual(self.fk.skin_strings['focuscolor.name'], 'ffb0bec5')
+        from resources.lib.ux.layouts import Layouts
+        self.assertTrue(Layouts(self.ctx).list()[0]['name'].startswith('قبل الثيم'))
+
+    def test_theme_too_big_and_offline(self):
+        b = self.builder()
+        self.assertRaises(ValueError, b.theme_editors, 'najd')      # 6 sections, the fixture has 3 slots
+        self.fk.addons['plugin.video.themoviedb.helper']['enabled'] = False
+        b = self.builder()
+        self.assertFalse(b.available('korean'))
+        eds = b.theme_editors('offline')
+        widgets = [e for e in eds if e.ref.name == '1101widgets'][0].items
+        # only sources that exist: the fixture skin has none of the playlists, so the videodb nodes remain
+        self.assertEqual([w['path'] for w in widgets], ['videodb://recentlyaddedmovies/'])
+
+
 # ------------------------------------------------------------------ ui controller
 class FakeDialogs(object):
     """Answers come from a queue; when it is empty every dialog is cancelled."""
@@ -608,6 +680,10 @@ class FakeDialogs(object):
     def select(self, heading, options, preselect=-1):
         self.shown.append(('select', heading, options))
         return self._next(-1)
+
+    def multiselect(self, heading, options):
+        self.shown.append(('multiselect', heading, options))
+        return self._next(None)
 
     def yesno(self, heading, text, yes='', no=''):
         self.shown.append(('yesno', heading, text))
@@ -830,6 +906,12 @@ class RealSkinTest(unittest.TestCase):
                 self.assertEqual(serious, ['gen_missing'], (sid, [(i.code, i.title) for i in issues]))
                 self.assertTrue(ctx.skin.widget_styles())
                 from resources.lib.ui.controller import Controller
+                from resources.lib.ux.sections import SectionBuilder, THEMES
+                b = SectionBuilder(ctx)
+                for tid in [t[0] for t in THEMES]:
+                    eds = b.theme_editors(tid)
+                    self.assertTrue(all(e.dirty for e in eds[:1]), (sid, tid))
+                    self.assertTrue(all(b.icon(s) for s in b.theme(tid)[3]), (sid, tid))
                 c = Controller(ctx, FakeDialogs(), FakeHost(), '')
                 for i in range(len(SECTIONS)):
                     c.section = i

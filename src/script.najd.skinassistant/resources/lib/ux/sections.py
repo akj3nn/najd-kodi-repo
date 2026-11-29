@@ -1,0 +1,272 @@
+# -*- coding: utf-8 -*-
+"""Ready-made home sections (Korean, Anime, Arabic, Turkish, British…) and full home themes.
+
+Content comes from TMDb Helper (a dependency of every Arctic Fuse): its `discover` list passes TMDb's
+own filters through (`with_original_language`, `with_origin_country`, `with_genres` with `with_id=True`,
+`with_separator=OR` for several genres) — checked against TMDb Helper's source. Library sections use
+Kodi's own database and the skin's smart playlists, and need no internet.
+
+Nothing here writes files: builders return MenuEditors so the UI can preview, confirm, back up and save."""
+import os
+
+from resources.lib.menus.model import MenuEditor, is_disabled
+
+TMDB = 'plugin.video.themoviedb.helper'
+RELOAD = '&widget=true&reload=$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]'
+SORTS = {
+    'popular': ('الأكثر شهرة', 'sort_by=popularity.desc'),
+    'top': ('الأعلى تقييماً', 'sort_by=vote_average.desc&vote_count.gte=150'),
+    'new_movie': ('الأحدث', 'sort_by=primary_release_date.desc&primary_release_date.lte=t-0&vote_count.gte=5'),
+    'new_tv': ('الأحدث', 'sort_by=first_air_date.desc&first_air_date.lte=t-0&vote_count.gte=5'),
+}
+KIND = {'movie': 'أفلام', 'tv': 'مسلسلات'}
+
+
+def tmdb_list(info, tmdb_type, label, style='Poster'):
+    return {'label': label, 'path': 'plugin://%s/?info=%s&tmdb_type=%s%s' % (TMDB, info, tmdb_type, RELOAD),
+            'target': 'videos', 'widget_style': style}
+
+
+def discover(tmdb_type, filters, sort, prefix, style='Poster'):
+    s = SORTS['new_%s' % tmdb_type] if sort == 'new' else SORTS[sort]
+    params = '%s&%s&with_id=True' % (filters, s[1])
+    if '|' in filters and 'with_genres' in filters:
+        params += '&with_separator=OR'
+    return {'label': '%s: %s %s' % (prefix, KIND[tmdb_type], s[0]),
+            'path': 'plugin://%s/?info=discover&tmdb_type=%s&%s%s' % (TMDB, tmdb_type, params, RELOAD),
+            'target': 'videos', 'widget_style': style}
+
+
+def lang(code, name, tv_first=True, extra=''):
+    f = 'with_original_language=%s%s' % (code, extra)
+    order = (('tv', 'popular'), ('movie', 'popular'), ('tv', 'new'), ('movie', 'new'), ('tv', 'top'), ('movie', 'top'))
+    if not tv_first:
+        order = tuple(sorted(order, key=lambda o: o[0] != 'movie'))
+    return [discover(t, f, s, name) for t, s in order]
+
+
+def country(codes, name):
+    f = 'with_origin_country=%s' % codes
+    return [discover(t, f, s, name) for t, s in
+            (('tv', 'popular'), ('movie', 'popular'), ('tv', 'new'), ('movie', 'new'), ('tv', 'top'))]
+
+
+def genre(name, movie_ids=None, tv_ids=None):
+    out = []
+    for t, ids in (('movie', movie_ids), ('tv', tv_ids)):
+        if ids:
+            out += [discover(t, 'with_genres=%s' % ids, s, name) for s in ('popular', 'new', 'top')]
+    return out
+
+
+def library(paths):
+    return [{'label': label, 'path': path, 'target': 'videos', 'widget_style': 'Poster'} for label, path in paths]
+
+
+# id: (title, [icon candidates], widgets, needs_tmdb)
+SECTIONS = {
+    'movies': ('أفلام', ('film', 'clapperboard'), [
+        tmdb_list('trending_week', 'movie', 'أفلام رائجة هذا الأسبوع', 'Landscape'),
+        tmdb_list('now_playing', 'movie', 'في السينما الآن'),
+        tmdb_list('popular', 'movie', 'أفلام مشهورة'),
+        tmdb_list('top_rated', 'movie', 'أفلام الأعلى تقييماً'),
+        tmdb_list('upcoming', 'movie', 'أفلام قادمة')], True),
+    'tv': ('مسلسلات', ('tv',), [
+        tmdb_list('trending_week', 'tv', 'مسلسلات رائجة هذا الأسبوع', 'Landscape'),
+        tmdb_list('airing_today', 'tv', 'تُعرض اليوم'),
+        tmdb_list('popular', 'tv', 'مسلسلات مشهورة'),
+        tmdb_list('top_rated', 'tv', 'مسلسلات الأعلى تقييماً'),
+        tmdb_list('on_the_air', 'tv', 'مستمرة هذا الأسبوع')], True),
+    'korean': ('كوري', ('earth-asia', 'globe'), lang('ko', 'كوري'), True),
+    'anime': ('أنمي', ('torii-gate', 'user-ninja', 'dragon'),
+              [discover(t, 'with_genres=16&with_original_language=ja', s, 'أنمي') for t, s in
+               (('tv', 'popular'), ('movie', 'popular'), ('tv', 'new'), ('tv', 'top'), ('movie', 'top'))], True),
+    'arabic': ('عربي', ('mosque', 'landmark-dome', 'star-and-crescent'), lang('ar', 'عربي'), True),
+    'gulf': ('خليجي', ('landmark-dome', 'mosque'), country('SA|AE|KW|QA|BH|OM', 'خليجي'), True),
+    'egyptian': ('مصري', ('landmark', 'sun'), country('EG', 'مصري'), True),
+    'turkish': ('تركي', ('star-and-crescent', 'moon'), lang('tr', 'تركي'), True),
+    'british': ('بريطاني', ('crown', 'castle'), country('GB', 'بريطاني'), True),
+    'spanish': ('إسباني', ('sun', 'guitar'), lang('es', 'إسباني'), True),
+    'indian': ('هندي', ('masks-theater', 'star'), lang('hi', 'هندي', tv_first=False), True),
+    'japanese': ('ياباني', ('torii-gate', 'earth-asia'), lang('ja', 'ياباني', extra='&without_genres=16'), True),
+    'chinese': ('صيني', ('dragon', 'earth-asia'), lang('zh', 'صيني'), True),
+    'french': ('فرنسي', ('landmark', 'earth-europe'), lang('fr', 'فرنسي', tv_first=False), True),
+    'kids': ('أطفال', ('children', 'child', 'baby'),
+             [discover('tv', 'with_genres=10762', 'popular', 'أطفال'),
+              discover('movie', 'with_genres=10751|16', 'popular', 'أطفال'),
+              discover('movie', 'with_genres=10751|16', 'new', 'أطفال'),
+              discover('movie', 'with_genres=16', 'top', 'كرتون')], True),
+    'documentary': ('وثائقي', ('book-open', 'earth-africa'), genre('وثائقي', '99', '99'), True),
+    'action': ('أكشن', ('fire', 'fire2'), genre('أكشن', '28', '10759'), True),
+    'comedy': ('كوميدي', ('smiley',), genre('كوميدي', '35', '35'), True),
+    'horror': ('رعب', ('ghost',), genre('رعب', '27'), True),
+    'scifi': ('خيال علمي', ('rocket', 'user-astronaut'), genre('خيال علمي', '878', '10765'), True),
+    'romance': ('رومانسي', ('heart',), genre('رومانسي', '10749'), True),
+    'my_movies': ('أفلامي', ('film', 'video'), library([
+        ('أكمل المشاهدة', 'special://skin/extras/playlists/InProgressMovies.xsp'),
+        ('أحدث أفلامي', 'videodb://recentlyaddedmovies/'),
+        ('لم أشاهدها', 'special://skin/extras/playlists/UnwatchedMovies.xsp'),
+        ('الأعلى تقييماً في مكتبتي', 'special://skin/extras/playlists/TopRatedMovies.xsp'),
+        ('أفلام عشوائية', 'special://skin/extras/playlists/RandomMovies.xsp')]), False),
+    'my_tv': ('مسلسلاتي', ('tv', 'video'), library([
+        ('أكمل المشاهدة', 'special://skin/extras/playlists/InProgressEpisodes.xsp'),
+        ('أحدث الحلقات', 'videodb://recentlyaddedepisodes/'),
+        ('مسلسلات قيد المشاهدة', 'videodb://inprogresstvshows/'),
+        ('لم أشاهدها', 'special://skin/extras/playlists/UnwatchedTVShows.xsp')]), False),
+}
+
+# id: (title, description, [section ids], accent ARGB, widget style)
+THEMES = (
+    ('najd', 'نجد الكلاسيكي', 'متوازن للعائلة العربية', ('movies', 'tv', 'arabic', 'korean', 'anime', 'kids'),
+     'ffe9b949', 'Poster'),
+    ('arab', 'عربي وخليجي', 'المحتوى العربي أولاً', ('arabic', 'gulf', 'egyptian', 'turkish', 'movies', 'kids'),
+     'ff5ccb8a', 'Poster'),
+    ('asia', 'آسيا', 'كوري، أنمي، ياباني، صيني، هندي', ('korean', 'anime', 'japanese', 'chinese', 'indian', 'movies'),
+     'ffe91e63', 'Poster'),
+    ('world', 'سينما عالمية', 'بريطاني، إسباني، فرنسي ووثائقي', ('movies', 'tv', 'british', 'spanish', 'french',
+                                                              'documentary'), 'ff0091ea', 'Landscape'),
+    ('series', 'عشّاق المسلسلات', 'مسلسلات من كل مكان', ('tv', 'korean', 'turkish', 'british', 'spanish', 'anime'),
+     'ff8e6cef', 'Poster'),
+    ('cinema', 'عشّاق الأفلام', 'حسب النوع: أكشن، كوميدي، رعب، خيال علمي', ('movies', 'action', 'comedy', 'horror',
+                                                                       'scifi', 'romance'), 'fff4511e', 'Landscape'),
+    ('family', 'عائلي', 'آمن للصغار مع الكرتون والوثائقي', ('kids', 'anime', 'movies', 'documentary', 'comedy'),
+     'fff08a3c', 'Poster'),
+    ('otaku', 'عالم الأنمي', 'أنمي أولاً مع الياباني والخيال', ('anime', 'japanese', 'kids', 'scifi', 'action'),
+     'ff00b8d4', 'Poster'),
+    ('offline', 'مكتبتي فقط', 'من ملفاتك فقط — بدون إنترنت', ('my_movies', 'my_tv'), 'ffffffff', 'Poster'),
+    ('simple', 'بسيط', 'ثلاثة أقسام فقط وواجهة هادئة', ('movies', 'tv', 'arabic'), 'ffb0bec5', 'Landscape'),
+)
+
+
+class SectionBuilder(object):
+    def __init__(self, ctx):
+        self.ctx = ctx
+        self.skin = ctx.skin
+        self.styles = set(self.skin.widget_styles())
+        self.tmdb_ok = bool((ctx.kodi.addon(TMDB) or {}).get('enabled'))
+
+    # ---------- one section ----------
+    def available(self, sid):
+        return self.tmdb_ok or not SECTIONS[sid][3]
+
+    def icon(self, sid):
+        folder = os.path.join(self.skin.path, 'extras', 'icons')
+        for name in SECTIONS[sid][1]:
+            if os.path.isfile(os.path.join(folder, name + '.png')):
+                return 'special://skin/extras/icons/%s.png' % name
+        return ''
+
+    def widgets(self, sid, style=None):
+        out = []
+        for w in SECTIONS[sid][2]:
+            w = dict(w)
+            p = w['path']
+            if p.startswith('special://skin/') and not os.path.exists(self.ctx.kodi.translate(p)):
+                continue                           # this skin has no such playlist
+            st = style or w.get('widget_style')
+            if st and st in self.styles:
+                w['widget_style'] = st
+            else:
+                w.pop('widget_style', None)
+            out.append(w)
+        return out
+
+    def main_path(self, sid):
+        first = SECTIONS[sid][2][0]['path'].split('&widget=true')[0]
+        return 'ActivateWindow(Videos,"%s",return)' % first
+
+    # ---------- where sections go ----------
+    def ref(self, name):
+        for r in self.skin.menus():
+            if r.name == name:
+                return r
+        return None
+
+    @property
+    def af3(self):
+        return self.skin.family == 'arctic_fuse_3'
+
+    def free_slots(self):
+        if not self.af3:
+            return None                            # unlimited main menu items
+        ed = MenuEditor(self.ctx, self.ref('hubs'))
+        return len([h for h in ed.items if isinstance(h, dict) and is_disabled(h) and h.get('window')])
+
+    def add_sections(self, ids, placement='sections', style=None):
+        """Editors that add the sections. placement: 'sections' (new home sections) or 'rows' (AF3: rows on
+        the home page). Raises ValueError with an Arabic message when it cannot be done."""
+        ids = [i for i in ids if self.available(i)]
+        if not ids:
+            raise ValueError('هذه الأقسام تحتاج إضافة TMDb Helper مفعّلة.')
+        if placement == 'rows':
+            ed = MenuEditor(self.ctx, self.ref('homewidgets'))
+            for sid in ids:
+                for w in self.widgets(sid, style)[:3]:
+                    ed.add(None, None, w)
+            return [ed]
+        if self.af3:
+            return self._af3_hubs(ids, style, replace=False)
+        main = next((r for r in self.skin.menus() if r.main), None)
+        if not main:
+            raise ValueError('لم أجد القائمة الرئيسية في هذا السكن.')
+        ed = MenuEditor(self.ctx, main)
+        for sid in ids:
+            ed.add(None, None, self._item(sid, style))
+        return [ed]
+
+    def _item(self, sid, style):
+        return {'label': SECTIONS[sid][0], 'icon': self.icon(sid), 'path': self.main_path(sid), 'target': '',
+                'widgets': self.widgets(sid, style)}
+
+    def _af3_hubs(self, ids, style, replace):
+        hubs = MenuEditor(self.ctx, self.ref('hubs'))
+        slots = [h for h in hubs.items if isinstance(h, dict) and h.get('window')]
+        targets = slots if replace else [h for h in slots if is_disabled(h)]
+        if len(ids) > len(targets):
+            raise ValueError('Arctic Fuse 3 فيه %d خانات أقسام %s، وطلبت %d. اختر أقل، أو أضفها كصفوف في الرئيسية، '
+                             'أو استخدم ثيماً جاهزاً.' % (len(targets), 'فارغة فقط' if not replace else '', len(ids)))
+        eds = [hubs]
+        order = []
+        for sid, hub in zip(ids, targets):
+            hub['label'] = SECTIONS[sid][0]
+            hub['icon'] = self.icon(sid) or hub.get('icon', '')
+            hub['disabled'] = ''
+            order.append(hub)
+            w = str(hub['window'])
+            for suffix, items in (('widgets', self.widgets(sid, style)), ('submenu', [])):
+                r = self.ref(w + suffix)
+                if r:
+                    e = MenuEditor(self.ctx, r)
+                    e.replace_all(items, '%s ← %s' % (r.title, SECTIONS[sid][0]))
+                    eds.append(e)
+        if replace:
+            for hub in slots:
+                if hub not in order:
+                    hub['disabled'] = 'True'
+            rest = [h for h in hubs.items if h not in order]
+            hubs.items[:] = order + rest
+        hubs.ops.append('أقسام: %s' % '، '.join(SECTIONS[s][0] for s in ids))
+        return eds
+
+    # ---------- whole themes ----------
+    def theme(self, tid):
+        return next(t for t in THEMES if t[0] == tid)
+
+    def theme_editors(self, tid):
+        _id, title, _desc, ids, _accent, style = self.theme(tid)
+        ids = [i for i in ids if self.available(i)]
+        if not ids:
+            raise ValueError('هذا الثيم يحتاج إضافة TMDb Helper مفعّلة.')
+        if self.af3:
+            return self._af3_hubs(ids, style, replace=True)
+        main = next((r for r in self.skin.menus() if r.main), None)
+        ed = MenuEditor(self.ctx, main)
+        ed.replace_all([self._item(sid, style) for sid in ids], 'الثيم «%s»' % title)
+        return [ed]
+
+    def theme_look(self, tid):
+        """Skin commands that give the theme its colour (only for colour settings the skin really has)."""
+        accent = self.theme(tid)[4]
+        from resources.lib.ux.skinoptions import SkinOptions
+        names = [n for n, _t, _p in SkinOptions(self.ctx).colour_settings()]
+        return ['Skin.SetString(focuscolor.name,%s)' % accent] if 'focuscolor.name' in names else []

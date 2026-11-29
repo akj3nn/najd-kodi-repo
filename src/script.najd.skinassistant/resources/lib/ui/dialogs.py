@@ -23,6 +23,20 @@ class Dialogs(object):
         detailed = any(isinstance(o, (tuple, list)) for o in options)
         return xbmcgui.Dialog().select(heading or HEADING, items, preselect=preselect, useDetails=detailed)
 
+    def multiselect(self, heading, options):
+        """options: list of str or (label, label2[, image]). Returns a list of indexes, or None when cancelled."""
+        items = []
+        for o in options:
+            if isinstance(o, (tuple, list)):
+                li = xbmcgui.ListItem(o[0], o[1] if len(o) > 1 else '')
+                if len(o) > 2 and o[2]:
+                    li.setArt({'icon': o[2], 'thumb': o[2]})
+                items.append(li)
+            else:
+                items.append(o)
+        res = xbmcgui.Dialog().multiselect(heading, items, useDetails=True)
+        return res or None
+
     def yesno(self, heading, text, yes='نعم', no='لا'):
         return bool(xbmcgui.Dialog().yesno(heading or HEADING, text, nolabel=no, yeslabel=yes))
 

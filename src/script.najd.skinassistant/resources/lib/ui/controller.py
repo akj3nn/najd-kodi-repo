@@ -928,6 +928,27 @@ class Controller(object):
         self.ask_rebuild()
         return True
 
+    def commit_many(self, editors, title, rebuild=True):
+        """Preview several menus at once → confirm → back up and save all → offer to rebuild."""
+        editors = [e for e in editors if e.dirty]
+        if not editors:
+            self.d.ok('', 'لا يوجد ما يتغير.')
+            return False
+        text = '[CR][CR]'.join('[B]%s[/B][CR]%s' % (e.ref.title, e.preview()) for e in editors)
+        if not self.d.yesno(title, text + '[CR][CR]تطبيق؟', yes='تطبيق', no='إلغاء'):
+            return False
+        try:
+            for e in editors:
+                e.save(title)
+        except Exception as exc:
+            self.d.ok('لم يكتمل الحفظ', '%s[CR]يمكنك الاستعادة من «النسخ الاحتياطي».' % exc)
+            return False
+        self.d.notify('تم: %s' % title)
+        if rebuild:
+            self.ask_rebuild()
+        self.refresh()
+        return True
+
     def ask_rebuild(self):
         skin = self.ctx.skin
         if not skin.supports_menus:

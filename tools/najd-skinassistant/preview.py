@@ -42,7 +42,10 @@ class Host(object):
 
 
 c = Controller(ctx, None, Host(), ADDON)
-c.goto(SECTION)
+c.goto(SECTION.split(':')[0])
+if SECTION == 'customize:themes':        # a sub-page
+    from resources.lib.ui.customize import ThemesView  # noqa: E402
+    c.push(ThemesView(c))
 rows = c.rows()
 skin = ctx.skin
 props = {'Najd.Skin': '%s %s  •  Kodi 21' % (skin.name, skin.version), 'Najd.Title': c.view.title,

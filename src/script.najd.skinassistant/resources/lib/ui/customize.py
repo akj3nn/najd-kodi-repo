@@ -8,7 +8,9 @@ import time
 
 from resources.lib.menus.model import Menu, MenuEditor, is_disabled
 from resources.lib.ui.base import DIM, GOLD, GOOD, WARN, Row, View, action, header, info, when
+from resources.lib.ux.layouts import Layouts
 from resources.lib.ux.presets import ZOOM, SkinSettings, profiles
+from resources.lib.ux.sections import SECTIONS, THEMES, SectionBuilder
 from resources.lib.ux.skinoptions import NAJD_PALETTE, LookChanger, Looks, SkinOptions, undo_looks
 
 COMMON_ICONS = ('film', 'tv', 'video', 'songs', 'music', 'livetv', 'addon', 'addons', 'star', 'heart', 'calendar',
@@ -27,7 +29,15 @@ class CustomizeView(View):
     def rows(self):
         o = SkinOptions(self.ctx)
         kodi = self.ctx.kodi
-        out = [header('الألوان والمظهر')]
+        out = []
+        if self.ctx.skin.supports_menus:
+            out += [header('ثيمات وأقسام جاهزة'),
+                    action('ثيمات جاهزة للرئيسية (%d)' % len(THEMES), lambda: self.c.push(ThemesView(self.c)),
+                           'تصميم كامل بضغطة: الأقسام وودجاتها ولونها ونمط عرضها. عائلي، آسيوي، عربي، عالمي…',
+                           icon='g_magic.png'),
+                    action('إضافة أقسام جاهزة', self.add_ready_sections,
+                           '، '.join(v[0] for v in SECTIONS.values()), icon='g_plus.png')]
+        out.append(header('الألوان والمظهر'))
         schemes = o.schemes()
         if schemes:
             out.append(action('ثيمات الألوان الجاهزة (%d)' % len(schemes), lambda: self.pick_scheme(o),
@@ -53,8 +63,8 @@ class CustomizeView(View):
 
         if self.ctx.skin.supports_menus:
             out.append(header('الرئيسية والقوائم'))
-            out.append(action('إضافة قسم جديد للرئيسية', self.add_section,
-                              'قسم جديد باسم وأيقونة، مع ودجات من اختيارك.', icon='g_plus.png'))
+            out.append(action('إضافة قسم مخصص للرئيسية', self.add_section,
+                              'قسم باسمك وأيقونتك، مع ودجات تختارها بنفسك.', icon='g_plus.png'))
             styles = self.ctx.skin.widget_styles()
             if styles:
                 out.append(action('نمط عرض موحّد لكل الودجات', lambda: self.bulk('widget_style', styles),
@@ -271,6 +281,29 @@ class CustomizeView(View):
         self.c.ask_rebuild()
         self.c.refresh()
 
+    def add_ready_sections(self):
+        b = SectionBuilder(self.ctx)
+        ids = [sid for sid in SECTIONS if b.available(sid)]
+        if not ids:
+            return self.d.ok('', 'الأقسام الجاهزة تحتاج إضافة TMDb Helper مفعّلة (يثبّتها Arctic Fuse عادةً).')
+        picked = self.d.multiselect('اختر الأقسام', [(SECTIONS[i][0], '%d ودجت' % len(b.widgets(i)), b.icon(i))
+                                                    for i in ids])
+        if not picked:
+            return
+        chosen = [ids[i] for i in picked]
+        placement = 'sections'
+        if b.af3:
+            n = self.d.select('أين تضعها؟', [('أقسام مستقلة في الشريط الرئيسي', 'المتاح: %d خانة' % b.free_slots()),
+                                              ('صفوف في الصفحة الرئيسية', 'ثلاثة صفوف لكل قسم، بلا حد')])
+            if n < 0:
+                return
+            placement = 'rows' if n == 1 else 'sections'
+        try:
+            eds = b.add_sections(chosen, placement)
+        except ValueError as exc:
+            return self.d.ok('', str(exc))
+        self.c.commit_many(eds, 'إضافة الأقسام: %s' % '، '.join(SECTIONS[i][0] for i in chosen))
+
     # ---------- profiles, looks, undo ----------
     def apply_profile(self, pairs, kodi_vals, title):
         ss = SkinSettings(self.ctx)
@@ -360,3 +393,34 @@ class LightView(View):
     def toggle(self, name, wanted, title, on):
         SkinSettings(self.ctx).apply([(name, (not wanted) if on else wanted)], title)
         self.c.refresh()
+
+
+class ThemesView(View):
+    title = 'ثيمات جاهزة للرئيسية'
+    hint = 'كل ثيم يبني الأقسام وودجاتها ويغيّر اللون ونمط العرض. تُحفظ رئيسيتك الحالية كتخطيط قبل التطبيق.'
+
+    def rows(self):
+        b = SectionBuilder(self.ctx)
+        out = []
+        if not b.tmdb_ok:
+            out.append(info('TMDb Helper غير مفعّلة', '', 'الثيمات التي تعتمد على الإنترنت تحتاجها؛ «مكتبتي فقط» يعمل بدونها.',
+                            WARN))
+        for tid, title, desc, ids, accent, style in THEMES:
+            ok = [i for i in ids if b.available(i)]
+            names = '، '.join(SECTIONS[i][0] for i in ids)
+            out.append(Row(title, '%d أقسام' % len(ok), '%s\nالأقسام: %s\nاللون: %s  •  العرض: %s' % (
+                desc, names, hexlabel(accent), style), 'g_layout.png', 'FF' + accent[2:] if ok else DIM,
+                click=(lambda t=tid: self.apply(t)) if ok else None))
+        return out
+
+    def apply(self, tid):
+        b = SectionBuilder(self.ctx)
+        title = b.theme(tid)[1]
+        try:
+            eds = b.theme_editors(tid)
+        except ValueError as exc:
+            return self.d.ok('', str(exc))
+        Layouts(self.ctx).save('قبل الثيم «%s» %s' % (title, time.strftime('%H:%M')))
+        if self.c.commit_many(eds, 'الثيم «%s»' % title, rebuild=False):
+            LookChanger(self.ctx).run(b.theme_look(tid), 'لون الثيم «%s»' % title)
+            self.c.ask_rebuild()
