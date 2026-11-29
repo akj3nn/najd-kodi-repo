@@ -80,16 +80,26 @@ def screensaver_action(what):
         run(adjust=(what == 'adjust_screensaver'))
 
 
+def _opened_by_user():
+    """True when someone clicked the add-on (its folder is being opened in a media window),
+    False when a home-screen widget loads it in the background."""
+    return xbmc.getCondVisibility('Window.IsActive(videos) | Window.IsActive(music) | Window.IsActive(programs)'
+                                  ' | Window.IsActive(pictures) | Window.IsActive(addonbrowser)'
+                                  ' | Window.IsActive(10040)') and not xbmc.getCondVisibility('Window.IsActive(home)')
+
+
 def main():
     if len(sys.argv) > 1 and sys.argv[1] in ('set_screensaver', 'preview_screensaver', 'adjust_screensaver'):
         screensaver_action(sys.argv[1])
         return
     if HANDLE >= 0 and len(sys.argv) > 2:
         q = urllib.parse.parse_qs(sys.argv[2].lstrip('?'))
-        action = q.get('action', ['widget'])[0]
-        if action == 'widget':
-            plugin_widget()
+        action = q.get('action', [''])[0]
+        if action == 'widget' or (not action and not _opened_by_user()):
+            plugin_widget()          # a skin widget filling itself in the background
         else:
+            # opened from its icon (video / music add-ons, a skin shortcut): no list, straight to the board
+            xbmcplugin.endOfDirectory(HANDLE, succeeded=False, updateListing=False, cacheToDisc=False)
             open_ui()
     else:
         open_ui()

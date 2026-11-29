@@ -180,6 +180,15 @@
         <constraints><options><option label="32066">0</option><option label="32067">1</option><option label="32068">2</option></options></constraints>
         <control type="list" format="integer"><heading>32065</heading></control>
       </setting>
+      <setting id="ss_date" type="integer" label="32078">
+        <level>0</level><default>1</default>
+        <constraints><options><option label="32079">0</option><option label="32080">1</option><option label="32081">2</option><option label="32082">3</option><option label="32083">4</option></options></constraints>
+        <control type="list" format="integer"><heading>32078</heading></control>
+      </setting>
+      <setting id="ss_city" type="boolean" label="32084">
+        <level>0</level><default>true</default>
+        <control type="toggle"/>
+      </setting>
       <setting id="ss_sun" type="boolean" label="32069">
         <level>0</level><default>true</default>
         <control type="toggle"/>

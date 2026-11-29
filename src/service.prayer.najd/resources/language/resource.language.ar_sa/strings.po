@@ -273,3 +273,31 @@ msgstr ""
 msgctxt "#32077"
 msgid "ضبط السطوع مع المعاينة"
 msgstr ""
+
+msgctxt "#32078"
+msgid "التاريخ في شاشة التوقف"
+msgstr ""
+
+msgctxt "#32079"
+msgid "الهجري فقط"
+msgstr ""
+
+msgctxt "#32080"
+msgid "الهجري وتحته الميلادي"
+msgstr ""
+
+msgctxt "#32081"
+msgid "الميلادي فقط"
+msgstr ""
+
+msgctxt "#32082"
+msgid "الهجري والميلادي في سطر واحد"
+msgstr ""
+
+msgctxt "#32083"
+msgid "بدون تاريخ"
+msgstr ""
+
+msgctxt "#32084"
+msgid "إظهار اسم المدينة"
+msgstr ""

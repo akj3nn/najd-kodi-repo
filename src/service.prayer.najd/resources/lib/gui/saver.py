@@ -16,7 +16,7 @@ from resources.lib.core import cities
 from resources.lib.core.prayer_engine import name_of, as_datetime
 from resources.lib.gui.osd_countdown import remaining_words
 from resources.lib.gui.window import (day_times, next_prayer, _period, _h12, _chars, _greg_to_hijri,
-                                      _WEEKDAYS, _HIJRI_MONTHS, _s)
+                                      _WEEKDAYS, _HIJRI_MONTHS, _GREG_MONTHS, _s)
 
 GLOW_ID, SUN_ID, MOON_ID, SHOOT_ID, BLOCK_ID, DIM_ID, LEVEL_BAR = 19, 20, 21, 30, 100, 900, 901
 SYNODIC = 29.530588853
@@ -155,8 +155,23 @@ class SaverWindow(xbmcgui.WindowXMLDialog):
         hd_ = now.date() + timedelta(days=hadj)
         hy, hm, hd = _greg_to_hijri(hd_.year, hd_.month, hd_.day)
         city = cities.name_of(_s(a, 'city', '0'), _s(a, 'city_name', 'الرياض'))
-        self.setProperty('NajdSaver.Date', '%s  %d %s %d هـ  •  %s' % (
-            _WEEKDAYS[now.weekday()], hd, _HIJRI_MONTHS[(hm - 1) % 12], hy, city))
+        day = _WEEKDAYS[now.weekday()]
+        hijri = '%d %s %d هـ' % (hd, _HIJRI_MONTHS[(hm - 1) % 12], hy)
+        greg = '%d %s %d م' % (now.day, _GREG_MONTHS[now.month - 1], now.year)
+        mode = _s(a, 'ss_date', '1')
+        lines = {'0': [day + '  ' + hijri],
+                 '1': [day + '  ' + hijri, greg],
+                 '2': [day + '  ' + greg],
+                 '3': [day + '  ' + hijri + '  •  ' + greg],
+                 '4': []}.get(mode, [day + '  ' + hijri, greg])
+        if _s(a, 'ss_city', 'true') == 'true':
+            if lines:
+                lines[0] += '  •  ' + city
+            else:
+                lines = [city]
+        lines += ['', '']
+        self.setProperty('NajdSaver.Date', lines[0])
+        self.setProperty('NajdSaver.Date2', lines[1])
 
         if key and dt:
             name = name_of(key, dt)
