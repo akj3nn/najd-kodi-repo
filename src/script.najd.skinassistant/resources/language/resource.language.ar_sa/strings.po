@@ -1,0 +1,72 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ar_SA\n"
+
+msgctxt "#32001"
+msgid "الفحص"
+msgstr ""
+
+msgctxt "#32002"
+msgid "الفحص المجدول"
+msgstr ""
+
+msgctxt "#32003"
+msgid "الحماية"
+msgstr ""
+
+msgctxt "#32010"
+msgid "مهلة اختبار الودجت (ثانية)"
+msgstr ""
+
+msgctxt "#32011"
+msgid "إذا لم يستجب الودجت خلالها يُعرض «بطيء» ولا يُعتبر معطلاً."
+msgstr ""
+
+msgctxt "#32012"
+msgid "التنبيه عند تجاوز عدد الودجات في صفحة"
+msgstr ""
+
+msgctxt "#32013"
+msgid "العدد الكبير يبطئ فتح الرئيسية على الأجهزة الضعيفة."
+msgstr ""
+
+msgctxt "#32014"
+msgid "إيقاف اختبار الودجات عند تشغيل فيديو"
+msgstr ""
+
+msgctxt "#32015"
+msgid "لا تُنفَّذ عمليات ثقيلة أثناء المشاهدة."
+msgstr ""
+
+msgctxt "#32020"
+msgid "فحص خفيف مجدول"
+msgstr ""
+
+msgctxt "#32021"
+msgid "فحص سريع للقراءة فقط عند خمول الجهاز، لا يعمل أثناء التشغيل ولا يشغّل الودجات."
+msgstr ""
+
+msgctxt "#32022"
+msgid "كل (ساعات)"
+msgstr ""
+
+msgctxt "#32023"
+msgid "تنبيه عند ظهور مشكلة مهمة جديدة"
+msgstr ""
+
+msgctxt "#32024"
+msgid "إعادة توليد الرئيسية تلقائياً إذا اختفى ملفها"
+msgstr ""
+
+msgctxt "#32025"
+msgid "يحدث عادة بعد تحديث السكن. يُعاد تحميل السكن تلقائياً."
+msgstr ""
+
+msgctxt "#32030"
+msgid "عدد النسخ الاحتياطية المحفوظة"
+msgstr ""
+
+msgctxt "#32031"
+msgid "تُحذف الأقدم تلقائياً بعد هذا العدد (النسخ اليدوية تُحسب منفصلة)."
+msgstr ""

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings version="1">
+  <section id="script.najd.skinassistant">
+    <category id="checks" label="32001">
+      <group id="1">
+        <setting id="widget_timeout" type="integer" label="32010" help="32011">
+          <level>0</level><default>20</default>
+          <constraints><minimum>5</minimum><step>5</step><maximum>90</maximum></constraints>
+          <control type="slider" format="integer"><popup>false</popup></control>
+        </setting>
+        <setting id="widgets_per_page_warn" type="integer" label="32012" help="32013">
+          <level>0</level><default>15</default>
+          <constraints><minimum>5</minimum><step>1</step><maximum>40</maximum></constraints>
+          <control type="slider" format="integer"><popup>false</popup></control>
+        </setting>
+        <setting id="pause_during_playback" type="boolean" label="32014" help="32015">
+          <level>0</level><default>true</default><control type="toggle"/>
+        </setting>
+      </group>
+    </category>
+    <category id="schedule" label="32002">
+      <group id="1">
+        <setting id="scheduled_scan" type="boolean" label="32020" help="32021">
+          <level>0</level><default>false</default><control type="toggle"/>
+        </setting>
+        <setting id="scan_interval_hours" type="integer" label="32022">
+          <level>0</level><default>12</default>
+          <constraints><minimum>1</minimum><step>1</step><maximum>72</maximum></constraints>
+          <dependencies><dependency type="enable" setting="scheduled_scan">true</dependency></dependencies>
+          <control type="slider" format="integer"><popup>false</popup></control>
+        </setting>
+        <setting id="notify_on_issues" type="boolean" label="32023">
+          <level>0</level><default>true</default>
+          <dependencies><dependency type="enable" setting="scheduled_scan">true</dependency></dependencies>
+          <control type="toggle"/>
+        </setting>
+        <setting id="auto_rebuild_missing" type="boolean" label="32024" help="32025">
+          <level>0</level><default>false</default>
+          <dependencies><dependency type="enable" setting="scheduled_scan">true</dependency></dependencies>
+          <control type="toggle"/>
+        </setting>
+      </group>
+    </category>
+    <category id="safety" label="32003">
+      <group id="1">
+        <setting id="backup_keep" type="integer" label="32030" help="32031">
+          <level>0</level><default>30</default>
+          <constraints><minimum>5</minimum><step>5</step><maximum>200</maximum></constraints>
+          <control type="slider" format="integer"><popup>false</popup></control>
+        </setting>
+      </group>
+    </category>
+  </section>
+</settings>

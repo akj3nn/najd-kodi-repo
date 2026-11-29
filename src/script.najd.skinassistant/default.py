@@ -1,0 +1,55 @@
+# -*- coding: utf-8 -*-
+"""Najd Skin Assistant.
+
+    RunScript(script.najd.skinassistant)                  open the window
+    RunScript(script.najd.skinassistant,section=widgets)  open on a section (dashboard, scan, repair, home,
+                                                          widgets, shortcuts, customize, backup, log, settings)
+    RunScript(script.najd.skinassistant,quickscan)        quick scan in the background, notify the result
+    RunScript(script.najd.skinassistant,rebuild)          regenerate the home screen
+"""
+import sys
+
+import xbmcgui
+
+
+def _args():
+    out = {}
+    for a in sys.argv[1:]:
+        if a.lstrip('-').isdigit() or a.startswith('?'):     # launched as a plugin: ignore handle/query
+            continue
+        k, _, v = a.partition('=')
+        out[k] = v or True
+    return out
+
+
+def quickscan(ctx):
+    from resources.lib.diagnostics.checks import QUICK_CHECKS
+    from resources.lib.diagnostics.engine import DiagnosticEngine
+    from resources.lib.core.issues import CRITICAL, HIGH
+    issues = DiagnosticEngine(ctx).run(only=QUICK_CHECKS)
+    important = [i for i in issues if i.severity in (CRITICAL, HIGH)]
+    msg = ('%d مشكلة مهمة — افتح المساعد للإصلاح' % len(important)) if important else \
+        ('لا مشاكل مهمة (%d ملاحظة)' % len(issues) if issues else 'السكن سليم')
+    xbmcgui.Dialog().notification('مساعد سكن نجد', msg,
+                                  xbmcgui.NOTIFICATION_WARNING if important else xbmcgui.NOTIFICATION_INFO, 5000)
+
+
+def main():
+    from resources.lib.app import make_context
+    args = _args()
+    ctx, addon = make_context()
+    if 'quickscan' in args:
+        return quickscan(ctx)
+    if 'rebuild' in args:
+        from resources.lib.repair.engine import fix_rebuild_home
+        try:
+            fix_rebuild_home(ctx)
+        except Exception as exc:
+            xbmcgui.Dialog().notification('مساعد سكن نجد', str(exc), xbmcgui.NOTIFICATION_ERROR, 5000)
+        return
+    from resources.lib.ui.window import open_window
+    open_window(ctx, addon, args.get('section') if isinstance(args.get('section'), str) else None)
+
+
+if __name__ == '__main__':
+    main()

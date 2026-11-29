@@ -19,6 +19,20 @@
   </extension>
 </addon>
 
+<addon id="script.najd.skinassistant" name="مساعد سكن نجد" version="1.0.0" provider-name="علي">
+  <requires><import addon="xbmc.python" version="3.0.1"/></requires>
+  <extension point="xbmc.python.script" library="default.py"><provides>executable</provides></extension>
+  <extension point="xbmc.service" library="service.py"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="ar_SA">مدير ومصلح سكن كودي: فحص الرئيسية والودجات وإصلاحها وتخصيصها (Arctic Fuse)</summary>
+    <summary lang="en_GB">مدير ومصلح سكن كودي: فحص الرئيسية والودجات وإصلاحها وتخصيصها (Arctic Fuse)</summary>
+    <description lang="ar_SA">يفهم بنية سكن Arctic Fuse (1 و2 و3): يكتشف الرئيسية الفارغة والودجات المعطلة والاختصارات الخاطئة والإضافات الناقصة وملفات XML التالفة، ويصلحها بأمان مع نسخة احتياطية قبل كل تعديل وإمكانية التراجع. يدير القوائم والاختصارات والودجات (الترتيب، الإخفاء، المسار، نمط العرض، عدد العناصر) مع معاينة قبل التطبيق، ويوفر أوضاعاً جاهزة للتلفاز والأجهزة الضعيفة وحفظ تخطيطات الواجهة.</description>
+    <description lang="en_GB">يفهم بنية سكن Arctic Fuse (1 و2 و3): يكتشف الرئيسية الفارغة والودجات المعطلة والاختصارات الخاطئة والإضافات الناقصة وملفات XML التالفة، ويصلحها بأمان مع نسخة احتياطية قبل كل تعديل وإمكانية التراجع. يدير القوائم والاختصارات والودجات (الترتيب، الإخفاء، المسار، نمط العرض، عدد العناصر) مع معاينة قبل التطبيق، ويوفر أوضاعاً جاهزة للتلفاز والأجهزة الضعيفة وحفظ تخطيطات الواجهة.</description>
+    <platform>all</platform><license>MIT</license>
+    <assets><icon>icon.png</icon><fanart>fanart.jpg</fanart></assets>
+  </extension>
+</addon>
+
 <addon id="script.najd.stats" name="إحصائيات نجد" version="1.0.0" provider-name="علي">
   <requires><import addon="xbmc.python" version="3.0.1"/></requires>
   <extension point="xbmc.python.script" library="default.py"><provides>executable video</provides></extension>

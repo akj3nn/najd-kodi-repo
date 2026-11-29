@@ -1,0 +1,687 @@
+# -*- coding: utf-8 -*-
+"""python3 -m unittest discover -s tests    (from the add-on folder; needs no Kodi)
+
+Set NAJD_REAL_SKINS=/path/with/skin.arctic.fuse*/ folders to also run against real Arctic Fuse skins."""
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fakekodi import FakeKodi, make_context  # noqa: E402
+
+J = json.dumps
+
+
+def jload(path):
+    with io.open(path, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def read(path):
+    with io.open(path, encoding='utf-8') as f:
+        return f.read()
+
+
+def write(path, text):
+    d = os.path.dirname(path)
+    if not os.path.isdir(d):
+        os.makedirs(d)
+    with io.open(path, 'w', encoding='utf-8') as f:
+        f.write(text)
+
+
+def build_af3(root):
+    """A minimal skin with the same structure as Arctic Fuse 3."""
+    write(os.path.join(root, 'addon.xml'), '''<?xml version="1.0" encoding="UTF-8"?>
+<addon id="skin.arctic.fuse.3" name="Arctic Fuse 3" version="3.5.12">
+  <requires>
+    <import addon="xbmc.gui" version="5.18.0"/>
+    <import addon="script.skinvariables" version="2.3.15"/>
+    <import addon="plugin.video.themoviedb.helper" version="6.22.2"/>
+    <import addon="resource.images.optional" version="1.0.0" optional="true"/>
+  </requires>
+  <extension point="xbmc.gui.skin"><res aspect="16:9" default="true" folder="1080i" width="1920" height="1080"/></extension>
+</addon>''')
+    write(os.path.join(root, '1080i', 'Includes.xml'), '''<includes>
+  <include file="script-skinvariables-generator-includes-.xml" condition="String.IsEmpty(Skin.String(SkinVariables.SkinUser))"/>
+  <include file="script-skinvariables-skinusers.xml" condition="!String.IsEmpty(Skin.String(SkinVariables.SkinUser))"/>
+  <include file="Includes_Other.xml"/>
+</includes>''')
+    write(os.path.join(root, '1080i', 'Includes_Other.xml'), '<includes/>')
+    write(os.path.join(root, '1080i', 'Home.xml'), '''<window><controls>
+  <control type="image"><visible>Skin.HasSetting(Background.DisableVideo) | Skin.HasSetting(TMDbHelper.EnableBlur)</visible></control>
+  <control type="image"><visible>Skin.HasSetting(Textboxes.DisableAutoscroll)</visible></control>
+</controls></window>''')
+    sc = os.path.join(root, 'shortcuts')
+    write(os.path.join(sc, 'skinvariables-generator.json'), J({'folder': '1080i',
+                                                               'output': 'script-skinvariables-generator-includes-{skinuser}.xml'}))
+    write(os.path.join(sc, 'generator', 'data', 'base', 'w.xml'),
+          '<c>{item_widget_style}==Poster {item_widget_style}==Landscape {item_widget_style}==Ranked '
+          '{item_widget_limit} {item_disabled}!=True</c>')
+    write(os.path.join(sc, 'skinvariables-shortcut-config.json'), J({'icons': {}}))
+    write(os.path.join(sc, 'skinvariables-shortcut-hubs.json'), J([
+        {'label': 'Movies', 'icon': '', 'path': '', 'target': '', 'window': '1101', 'slot': '01', 'disabled': ''},
+        {'label': 'Shows', 'icon': '', 'path': '', 'target': '', 'window': '1102', 'slot': '02', 'disabled': ''},
+        {'label': 'Custom', 'icon': '', 'path': '', 'target': '', 'window': '1104', 'slot': '04', 'disabled': 'True'},
+    ]))
+    write(os.path.join(sc, 'skinvariables-shortcut-homewidgets.json'), J([
+        {'label': 'New Movies', 'path': 'special://skin/extras/playlists/NewMovies.xsp', 'target': 'videos'},
+        {'label': 'Trending', 'path': 'plugin://plugin.video.themoviedb.helper/?info=trending&reload='
+                                      '$INFO[Window(Home).Property(TMDbHelper.Widgets.Reload)]', 'target': 'videos'},
+        {'label': 'Gone', 'path': 'plugin://plugin.video.gone/list', 'target': 'videos'},
+        {'label': 'Empty path', 'path': '', 'target': 'videos'},
+        {'label': 'Missing file', 'path': 'special://skin/extras/playlists/Nope.xsp', 'target': 'videos'},
+    ]))
+    write(os.path.join(sc, 'skinvariables-shortcut-1101widgets.json'), J([
+        {'label': 'Recent', 'path': 'videodb://recentlyaddedmovies/', 'target': 'videos', 'widget_style': 'Poster'}]))
+    write(os.path.join(sc, 'skinvariables-shortcut-1101submenu.json'), J([
+        {'label': 'Titles', 'path': 'library://video/movies/titles.xml/', 'target': 'videos'}]))
+    write(os.path.join(sc, 'presets', 'minimal', 'skinvariables-shortcut-homewidgets.json'), J([
+        {'label': 'In progress', 'path': 'videodb://inprogresstvshows/', 'target': 'videos'}]))
+    write(os.path.join(root, 'extras', 'playlists', 'NewMovies.xsp'),
+          '<smartplaylist type="movies"><name>New</name></smartplaylist>')
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.skin_dir = os.path.join(self.tmp, 'skin')
+        self.profile = os.path.join(self.tmp, 'profile')
+        os.makedirs(self.profile)
+        build_af3(self.skin_dir)
+        self.fk = FakeKodi(self.skin_dir, self.profile, 'skin.arctic.fuse.3')
+        self.fk.addons.update({'script.skinvariables': {'version': '2.3.15'},
+                               'plugin.video.themoviedb.helper': {'version': '6.22.2'}})
+        self.fk.directories['videodb://recentlyaddedmovies/'] = ['a', 'b', 'c']
+        self.fk.directories['videodb://inprogresstvshows/'] = []
+        self.ctx = make_context(self.fk, {'widget_timeout': '1'})
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def make_generated(self, text='<includes></includes>'):
+        write(os.path.join(self.skin_dir, '1080i', 'script-skinvariables-generator-includes-.xml'), text)
+
+    def scan(self, only=None):
+        from resources.lib.diagnostics.engine import DiagnosticEngine
+        self.ctx.reset_skin()
+        return DiagnosticEngine(self.ctx).run(only=only)
+
+    def codes(self, issues):
+        return sorted(i.code for i in issues)
+
+    def user_file(self, name):
+        return os.path.join(self.profile, 'addon_data', 'script.skinvariables', 'nodes', 'skin.arctic.fuse.3',
+                            'skinvariables-shortcut-%s.json' % name)
+
+
+# ------------------------------------------------------------------ core
+class BackupTest(Base):
+    def test_snapshot_restore_and_created_file_is_parked_not_deleted(self):
+        from resources.lib.core.backup import BackupManager
+        bm = BackupManager(os.path.join(self.tmp, 'b'))
+        a, b = os.path.join(self.tmp, 'a.json'), os.path.join(self.tmp, 'new.json')
+        write(a, 'v1')
+        sid = bm.snapshot([a, b], 'test')
+        write(a, 'v2')
+        write(b, 'created later')
+        self.assertEqual(bm.verify(sid), [])
+        safety = bm.restore(sid)
+        self.assertEqual(read(a), 'v1')
+        self.assertFalse(os.path.exists(b))
+        parked = os.path.join(self.tmp, 'b', safety, 'created-new.json')
+        self.assertEqual(read(parked), 'created later')
+        bm.restore(safety)                       # the restore itself can be undone
+        self.assertEqual(read(a), 'v2')
+
+    def test_damaged_snapshot_is_refused(self):
+        from resources.lib.core.backup import BackupManager, BackupError
+        bm = BackupManager(os.path.join(self.tmp, 'b'))
+        a = os.path.join(self.tmp, 'a.json')
+        write(a, 'v1')
+        sid = bm.snapshot([a], 'x')
+        write(os.path.join(self.tmp, 'b', sid, '000.bin'), 'tampered')
+        self.assertTrue(bm.verify(sid))
+        self.assertRaises(BackupError, bm.restore, sid)
+
+    def test_prune_keeps_limit(self):
+        from resources.lib.core.backup import BackupManager
+        bm = BackupManager(os.path.join(self.tmp, 'b'), keep=3)
+        a = os.path.join(self.tmp, 'a')
+        write(a, '1')
+        for _ in range(6):
+            bm.snapshot([a], 'x')
+        self.assertEqual(len(bm.list()), 3)
+
+    def test_atomic_write_refuses_invalid_json(self):
+        from resources.lib.core import safeio
+        p = os.path.join(self.tmp, 'm.json')
+        write(p, '[1]')
+        self.assertRaises(safeio.ValidationError, safeio.atomic_write, p, '[1,', safeio.validate_json_text)
+        self.assertEqual(read(p), '[1]')
+        self.assertFalse(os.path.exists(p + '.najd-tmp'))
+
+
+# ------------------------------------------------------------------ skin adapter
+class SkinTest(Base):
+    def test_detect_and_capabilities(self):
+        skin = self.ctx.skin
+        self.assertEqual(skin.family, 'arctic_fuse_3')
+        names = [r.name for r in skin.menus()]
+        self.assertEqual(names[0], 'hubs')
+        for n in ('homewidgets', '1101widgets', '1101submenu', '1102widgets', '1102submenu'):
+            self.assertIn(n, names)
+        self.assertNotIn('config', names)
+        self.assertEqual(skin.widget_styles(), ['Landscape', 'Poster', 'Ranked'])
+        self.assertTrue(skin.supports_widget_limit() and skin.supports_disabled())
+        self.assertEqual([p[0] for p in skin.presets()], ['minimal'])
+        self.assertEqual(sorted(k for k, _v, _t in skin.light_settings()),
+                         ['Background.DisableVideo', 'TMDbHelper.EnableBlur', 'Textboxes.DisableAutoscroll'])
+        self.assertEqual(skin.menu_title('1101widgets'), 'ودجات: Movies')
+
+    def test_skin_user_changes_folder(self):
+        self.fk.skin_strings['SkinVariables.SkinUser'] = 'ali'
+        skin = self.ctx.skin
+        self.assertTrue(skin.nodes_dir.endswith(os.path.join('nodes', 'skin.arctic.fuse.3-ali')))
+        self.assertEqual(skin.generated_files()[0][0], 'script-skinvariables-generator-includes-ali.xml')
+
+    def test_unknown_skin_is_generic(self):
+        from resources.lib.skins.registry import adapter_for
+        from resources.lib.core.kodi import Kodi
+        a = adapter_for(Kodi(), 'skin.other.svars')      # unknown id, but built on skinvariables
+        self.assertEqual(a.family, 'skinvariables')
+        self.assertTrue(a.menus())
+        self.fk.skin_dir = os.path.join(self.tmp, 'estuary')
+        write(os.path.join(self.fk.skin_dir, 'addon.xml'), '<addon id="skin.estuary" name="Estuary" version="4"/>')
+        a = adapter_for(Kodi(), 'skin.estuary')
+        self.assertFalse(a.supports_menus)
+        self.assertEqual(a.menus(), [])
+
+
+# ------------------------------------------------------------------ diagnostics
+class DiagnosticsTest(Base):
+    def test_fresh_skin_reports_missing_home_file_and_widget_problems(self):
+        issues = self.scan()
+        codes = self.codes(issues)
+        self.assertIn('gen_missing', codes)
+        gm = [i for i in issues if i.code == 'gen_missing'][0]
+        self.assertEqual((gm.severity, gm.fix, gm.auto_safe), ('critical', 'rebuild_home', True))
+        self.assertIn('addon_missing', codes)            # plugin.video.gone
+        self.assertIn('widget_nopath', codes)
+        self.assertIn('widget_file_missing', codes)
+        self.assertNotIn('xml_include_missing', codes)   # skinusers include is conditional on a skin user
+        self.assertNotIn('hub_empty', codes)             # hubs ship empty by design
+        self.assertNotIn('dep_missing', codes)           # optional dependency not installed is fine
+        self.assertEqual(issues[0].severity, 'critical')
+
+    def test_generated_file_ok_then_broken_then_partial(self):
+        self.make_generated()
+        self.assertNotIn('gen_missing', self.codes(self.scan(only=('generated',))))
+        self.make_generated('<includes><broken></includes>')
+        self.assertEqual(self.codes(self.scan(only=('generated',))), ['gen_broken'])
+        self.make_generated('<includes><include file="script-x-kodiprofile-abc.xml"/></includes>')
+        self.assertEqual(self.codes(self.scan(only=('generated',))), ['gen_partial'])
+
+    def test_dependencies(self):
+        self.fk.addons['script.skinvariables']['enabled'] = False
+        self.fk.addons['plugin.video.themoviedb.helper']['version'] = '6.1.0'
+        issues = self.scan(only=('dependencies',))
+        by = dict((i.code, i) for i in issues)
+        self.assertEqual(by['dep_disabled'].severity, 'critical')
+        self.assertTrue(by['dep_disabled'].auto_safe)
+        self.assertIn('dep_old', by)
+
+    def test_corrupt_user_menu(self):
+        write(self.user_file('hubs'), '[{"label": "x",')
+        issues = self.scan(only=('menus',))
+        mc = [i for i in issues if i.code == 'menu_corrupt'][0]
+        self.assertEqual((mc.severity, mc.fix), ('critical', 'reset_menu'))
+
+    def test_main_menu_all_hidden(self):
+        write(self.user_file('hubs'), J([{'label': 'A', 'window': '1101', 'disabled': 'True'}]))
+        self.assertIn('menu_main_empty', self.codes(self.scan(only=('menus',))))
+
+    def test_user_emptied_hub(self):
+        write(self.user_file('1102widgets'), J([]))
+        self.assertIn('hub_empty', self.codes(self.scan(only=('menus',))))
+
+    def test_xml_broken_and_missing_include(self):
+        write(os.path.join(self.skin_dir, '1080i', 'Home.xml'), '<window><controls></window>')
+        write(os.path.join(self.skin_dir, '1080i', 'Includes_Other.xml'), '<includes><include file="Gone.xml"/></includes>')
+        codes = self.codes(self.scan(only=('xml',)))
+        self.assertIn('xml_broken', codes)
+        self.assertIn('xml_include_missing', codes)
+
+    def test_log_analysis(self):
+        from resources.lib.diagnostics import logscan
+        lines = [
+            '2026-11-29 10:00:00.000 T:1   error <general>: Skin has invalid include: Widget_Row_X',
+            '2026-11-29 10:00:00.000 T:1   error <general>: CGUIMediaWindow::GetDirectory(plugin://plugin.video.a/?x=1&api_key=SECRET) - failed',
+            '2026-11-29 10:00:01.000 T:1   error <general>: EXCEPTION Thrown (PythonToCppException) : -->Python callback/script returned the following error<--',
+            '2026-11-29 10:00:01.000 T:1   error <general>:   File "/storage/.kodi/addons/plugin.video.a/main.py", line 3, in <module>',
+            '2026-11-29 10:00:01.000 T:1   error <general>: Previous line repeats 3 times.',
+            '2026-11-29 10:00:02.000 T:1    info <general>: all fine',
+        ]
+        r = logscan.scan(lines)
+        self.assertEqual(r['includes'], {'Widget_Row_X': 1})
+        self.assertEqual(r['python'], {'plugin.video.a': 1})
+        self.assertEqual(len(r['dirs']), 1)
+        self.assertNotIn('SECRET', list(r['dirs'])[0])
+        write(os.path.join(self.profile, 'kodi.log'), '\n'.join(lines))
+        codes = self.codes(self.scan(only=('log',)))
+        self.assertIn('log_includes', codes)
+        self.assertIn('log_dirs', codes)
+
+    def test_performance(self):
+        self.fk.settings['debug.showloginfo'] = True
+        issues = self.scan(only=('performance',))
+        self.assertEqual(self.codes(issues), ['debug_logging'])
+        self.fk.skin_bools.add('TMDbHelper.EnableBlur')
+        self.assertIn('heavy_setting', self.codes(self.scan(only=('performance',))))
+
+    def test_a_crashing_check_does_not_hide_others(self):
+        from resources.lib.diagnostics import checks as C
+        orig = C.ALL_CHECKS
+        C.ALL_CHECKS = (('boom', lambda s: 1 / 0),) + orig
+        try:
+            issues = self.scan()
+        finally:
+            C.ALL_CHECKS = orig
+        self.assertIn('gen_missing', self.codes(issues))
+
+
+# ------------------------------------------------------------------ repairs
+class RepairTest(Base):
+    def issue(self, code, only):
+        return [i for i in self.scan(only=only) if i.code == code][0]
+
+    def test_enable_addon(self):
+        from resources.lib.repair.engine import RepairEngine
+        self.fk.addons['script.skinvariables']['enabled'] = False
+        ok, _ = RepairEngine(self.ctx).apply(self.issue('dep_disabled', ('dependencies',)))
+        self.assertTrue(ok)
+        self.assertTrue(self.fk.addons['script.skinvariables']['enabled'])
+        self.assertEqual(self.ctx.changes.entries()[0]['action'], 'enable_addon')
+
+    def test_reset_corrupt_menu_keeps_copy(self):
+        from resources.lib.repair.engine import RepairEngine
+        write(self.user_file('hubs'), '[broken')
+        ok, msg = RepairEngine(self.ctx).apply(self.issue('menu_corrupt', ('menus',)))
+        self.assertTrue(ok, msg)
+        self.assertFalse(os.path.exists(self.user_file('hubs')))
+        sid = self.ctx.backups.list()[0]['id']
+        self.assertEqual(self.ctx.backups.verify(sid), [])
+        self.assertIn('RunScript(script.skinvariables,action=buildtemplate,force)', self.fk.builtins)
+        self.ctx.backups.restore(sid)
+        self.assertEqual(read(self.user_file('hubs')), '[broken')
+
+    def test_restore_menu_from_last_good_backup(self):
+        from resources.lib.repair.engine import RepairEngine
+        good = [{'label': 'Good', 'window': '1101', 'guid': 'guid-1'}]
+        write(self.user_file('hubs'), J(good))
+        self.ctx.backups.snapshot([self.user_file('hubs')], 'before')
+        write(self.user_file('hubs'), '[broken')
+        it = self.issue('menu_corrupt', ('menus',))
+        self.assertEqual(it.fix, 'restore_menu')
+        ok, _ = RepairEngine(self.ctx).apply(it)
+        self.assertTrue(ok)
+        self.assertEqual(jload(self.user_file('hubs')), good)
+
+    def test_hide_widget_and_rebuild_once(self):
+        from resources.lib.repair.engine import RepairEngine
+        self.fk.props['SkinVariables.ShortcutsNode.skin.arctic.fuse.3-skinvariables-shortcut-homewidgets.json'] = 'old'
+        issues = [i for i in self.scan(only=('widgets',)) if i.code in ('widget_nopath', 'widget_file_missing')]
+        self.assertEqual(len(issues), 2)
+        res = RepairEngine(self.ctx).apply_many(issues)
+        self.assertTrue(all(ok for _i, ok, _m in res))
+        data = jload(self.user_file('homewidgets'))
+        hidden = [w['label'] for w in data if w.get('disabled') == 'True']
+        self.assertEqual(sorted(hidden), ['Empty path', 'Missing file'])
+        self.assertEqual(self.fk.builtins.count('RunScript(script.skinvariables,action=buildtemplate,force)'), 1)
+        # skinvariables' cached copy was dropped so its editor cannot write the old menu back
+        self.assertNotIn('SkinVariables.ShortcutsNode.skin.arctic.fuse.3-skinvariables-shortcut-homewidgets.json',
+                         self.fk.props)
+        self.assertNotIn('widget_nopath', self.codes(self.scan(only=('widgets',))))
+
+    def test_rebuild_refused_when_skinvariables_disabled(self):
+        from resources.lib.repair.engine import RepairEngine
+        self.fk.addons['script.skinvariables']['enabled'] = False
+        ok, msg = RepairEngine(self.ctx).apply(self.issue('gen_missing', ('generated',)))
+        self.assertFalse(ok)
+        self.assertFalse(self.ctx.changes.entries()[0]['ok'])
+
+
+# ------------------------------------------------------------------ widgets
+class WidgetTest(Base):
+    def widgets(self):
+        from resources.lib.widgets.inspector import collect
+        return dict((w.item['label'], w) for w in collect(self.ctx.skin))
+
+    def test_statuses(self):
+        from resources.lib.widgets.inspector import Inspector
+        ws = self.widgets()
+        ins = Inspector(self.ctx)
+        self.fk.directories['plugin://plugin.video.themoviedb.helper/?info=trending&reload='] = ['x'] * 7
+        self.assertEqual(ins.test(ws['Trending'])['count'], 7)          # $INFO resolved to ''
+        self.assertEqual(ins.test(ws['Recent'])['status'], 'ok')
+        self.assertEqual(ins.test(ws['Gone'])['status'], 'addon_missing')
+        self.assertEqual(ins.test(ws['Empty path'])['status'], 'no_path')
+        self.assertEqual(ins.test(ws['Missing file'])['status'], 'file_missing')
+        self.fk.directories['special://skin/extras/playlists/NewMovies.xsp'] = []
+        self.assertEqual(ins.test(ws['New Movies'])['status'], 'empty')   # empty is not broken
+        self.fk.directories['special://skin/extras/playlists/NewMovies.xsp'] = 'slow'
+        self.assertEqual(ins.test(ws['New Movies'], timeout=0.3)['status'], 'timeout')
+        self.fk.directories['special://skin/extras/playlists/NewMovies.xsp'] = RuntimeError('boom')
+        self.assertEqual(ins.test(ws['New Movies'])['status'], 'error')
+
+    def test_disabled_addon_and_dynamic(self):
+        from resources.lib.widgets.inspector import Inspector, Widget
+        self.fk.addons['plugin.video.themoviedb.helper']['enabled'] = False
+        ws = self.widgets()
+        self.assertEqual(Inspector(self.ctx).test(ws['Trending'])['status'], 'addon_disabled')
+        ref = ws['Recent'].ref
+        w = Widget(ref, (0,), {'path': 'plugin://x/$VAR[Path]'}, None)
+        self.fk.addons['x'] = {}
+        self.assertEqual(Inspector(self.ctx).test(w)['status'], 'dynamic')
+
+    def test_activatewindow_unwrapped(self):
+        from resources.lib.widgets.inspector import Widget
+        w = Widget(None, (0,), {'path': 'ActivateWindow(Videos,"videodb://movies/titles/",return)'}, None)
+        self.assertEqual(w.path, 'videodb://movies/titles/')
+
+    def test_test_all_stops_on_playback_and_persists(self):
+        from resources.lib.widgets.inspector import Inspector
+        ins = Inspector(self.ctx)
+        self.fk.playing = True
+        self.assertEqual(ins.test_all(list(self.widgets().values())), {})
+        self.fk.playing = False
+        res = ins.test_all(list(self.widgets().values()))
+        self.assertEqual(res['videodb://recentlyaddedmovies/']['status'], 'ok')
+        self.assertEqual(Inspector(self.ctx).results.get('videodb://recentlyaddedmovies/')['count'], 3)
+
+
+# ------------------------------------------------------------------ menus
+class MenuTest(Base):
+    def ref(self, name):
+        return [r for r in self.ctx.skin.menus() if r.name == name][0]
+
+    def test_editor_ops_preview_and_save(self):
+        from resources.lib.menus.model import MenuEditor
+        ed = MenuEditor(self.ctx, self.ref('homewidgets'))
+        self.assertFalse(ed.dirty)
+        ed.move((1,), -1)
+        ed.set((0,), 'widget_style', 'Poster')
+        ed.set((0,), 'widget_limit', '20')
+        ed.set_disabled((4,), True)
+        loc = ed.add(None, None, {'label': 'Added', 'path': 'videodb://inprogresstvshows/', 'target': 'videos'})
+        self.assertEqual(loc, (5,))
+        ed.remove((3,))
+        self.assertTrue(ed.dirty)
+        text = ed.preview()
+        self.assertIn('Added', text)
+        self.assertIn('Poster', text)
+        sid = ed.save()
+        self.assertTrue(sid)
+        data = jload(self.user_file('homewidgets'))
+        self.assertEqual([d['label'] for d in data], ['Trending', 'New Movies', 'Gone', 'Missing file', 'Added'])
+        self.assertEqual(data[0]['widget_limit'], '20')
+        self.assertEqual(data[3]['disabled'], 'True')
+        self.assertTrue(data[4]['guid'].startswith('guid-'))
+        # the backup records that the user file did not exist before
+        self.assertFalse(self.ctx.backups.manifest(sid)['files'][0]['existed'])
+
+    def test_nested_widgets_af2_style(self):
+        from resources.lib.menus.model import MenuEditor, Menu
+        write(self.user_file('hubs'), J([{'label': 'Home', 'window': '1101',
+                                          'widgets': [{'label': 'W1', 'path': 'a'}, {'label': 'W2', 'path': 'b'}],
+                                          'submenu': [{'label': 'S1', 'path': 'c'}]}]))
+        ref = self.ref('hubs')
+        self.assertEqual([l for l, _w, _p in Menu(ref).widgets()], [(0, 'widgets', 0), (0, 'widgets', 1)])
+        ed = MenuEditor(self.ctx, ref)
+        ed.move((0, 'widgets', 1), -1)
+        ed.add((0,), 'submenu', {'label': 'S2', 'path': 'd'})
+        ed.save()
+        data = jload(self.user_file('hubs'))
+        self.assertEqual([w['label'] for w in data[0]['widgets']], ['W2', 'W1'])
+        self.assertEqual([w['label'] for w in data[0]['submenu']], ['S1', 'S2'])
+
+
+# ------------------------------------------------------------------ ux
+class UxTest(Base):
+    def test_presets_apply_and_undo(self):
+        from resources.lib.ux.presets import SkinSettings, profiles
+        ps = dict((p[0], p) for p in profiles(self.ctx))
+        self.fk.skin_bools.add('TMDbHelper.EnableBlur')
+        ss = SkinSettings(self.ctx)
+        changed = ss.apply(ps['light'][3], 'light') + ss.apply_kodi(ps['light'][4], 'light')
+        self.assertIn('Background.DisableVideo', self.fk.skin_bools)
+        self.assertNotIn('TMDbHelper.EnableBlur', self.fk.skin_bools)
+        self.assertFalse(self.fk.settings['lookandfeel.enablerssfeeds'])
+        self.assertTrue(changed)
+        ss.apply_kodi(ps['tv_large'][4], 'tv')
+        self.assertEqual(self.fk.settings['lookandfeel.skinzoom'], 10)
+        ss.undo_all()
+        self.assertNotIn('Background.DisableVideo', self.fk.skin_bools)
+        self.assertIn('TMDbHelper.EnableBlur', self.fk.skin_bools)
+        self.assertEqual(self.fk.settings['lookandfeel.skinzoom'], 0)
+        self.assertTrue(self.fk.settings['lookandfeel.enablerssfeeds'])
+
+    def test_settings_missing_from_skin_are_never_touched(self):
+        from resources.lib.ux.presets import SkinSettings
+        self.assertEqual(SkinSettings(self.ctx).apply([('Not.In.Skin', True)], 'x'), [])
+        self.assertEqual(self.fk.builtins, [])
+
+    def test_layouts_save_apply_and_skin_preset(self):
+        from resources.lib.ux.layouts import Layouts
+        lay = Layouts(self.ctx)
+        lay.save('mine')
+        write(self.user_file('homewidgets'), J([{'label': 'Changed'}]))
+        m = lay.list()[0]
+        self.assertEqual(m['name'], 'mine')
+        sid = lay.apply_folder(m['folder'], 'mine')
+        self.assertEqual(jload(self.user_file('homewidgets'))[0]['label'], 'New Movies')
+        self.ctx.backups.restore(sid)
+        self.assertEqual(jload(self.user_file('homewidgets'))[0]['label'], 'Changed')
+        title, folder = self.ctx.skin.presets()[0]
+        lay.apply_folder(folder, title)
+        self.assertEqual(jload(self.user_file('homewidgets'))[0]['label'], 'In progress')
+
+
+# ------------------------------------------------------------------ ui controller
+class FakeDialogs(object):
+    """Answers come from a queue; when it is empty every dialog is cancelled."""
+
+    def __init__(self):
+        self.answers = []
+        self.shown = []
+
+    def _next(self, default):
+        return self.answers.pop(0) if self.answers else default
+
+    def select(self, heading, options, preselect=-1):
+        self.shown.append(('select', heading, options))
+        return self._next(-1)
+
+    def yesno(self, heading, text, yes='', no=''):
+        self.shown.append(('yesno', heading, text))
+        return self._next(False)
+
+    def ok(self, heading, text):
+        self.shown.append(('ok', heading, text))
+
+    def text(self, heading, text):
+        self.shown.append(('text', heading, text))
+
+    def notify(self, text, ms=0, error=False):
+        self.shown.append(('notify', text, error))
+
+    def input(self, heading, default=''):
+        return self._next(None)
+
+    def number(self, heading, default=0):
+        return self._next(None)
+
+    def browse_folder(self, heading):
+        return self._next(None)
+
+
+class FakeHost(object):
+    def __init__(self):
+        self.closed = False
+        self.refreshes = 0
+
+    def refresh(self):
+        self.refreshes += 1
+
+    def close(self):
+        self.closed = True
+
+    def open_settings(self):
+        pass
+
+    def run_async(self, text, work, done):
+        done(work(lambda n, t, name='': False))
+
+
+class ControllerTest(Base):
+    def controller(self):
+        from resources.lib.ui.controller import Controller
+        self.d, self.host = FakeDialogs(), FakeHost()
+        return Controller(self.ctx, self.d, self.host, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+    def test_every_section_renders_and_every_row_is_safe_to_press(self):
+        from resources.lib.ui.controller import SECTIONS
+        c = self.controller()
+        c.run_scan(quick=False)
+        for i in range(len(SECTIONS)):
+            c.section = i
+            rows = c.rows()
+            self.assertTrue(rows, SECTIONS[i][0])
+            self.assertNotIn('تعذّر عرض', rows[0].label, SECTIONS[i][0])
+            for r in rows:
+                if r.click and 'إعادة تحميل السكن' not in r.label:
+                    c.click(r)          # every dialog is cancelled: must not crash or change files
+            errors = [s for s in self.d.shown if s[0] == 'ok' and s[1] == 'حدث خطأ']
+            self.assertEqual(errors, [], SECTIONS[i][0])
+            while c.back():
+                pass
+        self.assertFalse(os.path.isdir(os.path.dirname(self.user_file('hubs'))))
+
+    def test_widget_path_fix_from_ready_list(self):
+        from resources.lib.ui.controller import WidgetsView
+        from resources.lib.widgets.inspector import collect
+        c = self.controller()
+        c.goto('widgets')
+        w = [x for x in collect(self.ctx.skin) if x.item['label'] == 'Empty path'][0]
+        # ready list -> first source (recently added movies) -> confirm -> rebuild later
+        self.d.answers = [0, 0, True, False]
+        WidgetsView(c).edit(w, 'path')
+        data = jload(self.user_file('homewidgets'))
+        self.assertEqual(data[3]['path'], 'videodb://recentlyaddedmovies/')
+        self.assertTrue(any(s[0] == 'ok' and 'يعمل' in s[2] for s in self.d.shown))   # retested after fix
+
+    def test_menu_edit_flow_with_leave_guard(self):
+        from resources.lib.ui.controller import MenuEditView
+        c = self.controller()
+        c.goto('home')
+        view = MenuEditView(c, [r for r in self.ctx.skin.menus() if r.name == 'hubs'][0])
+        c.push(view)
+        view.ed.move((1,), -1)
+        self.d.answers = [2]                 # "stay here"
+        self.assertTrue(c.back())
+        self.assertIs(c.view, view)
+        self.d.answers = [0, True, True]     # apply -> confirm -> rebuild now
+        c.back()
+        self.assertEqual(jload(self.user_file('hubs'))[0]['label'], 'Shows')
+        self.assertTrue(self.host.closed)
+        self.assertIn('RunScript(script.skinvariables,action=buildtemplate,force)', self.fk.builtins)
+
+    def test_auto_fix_from_dashboard(self):
+        c = self.controller()
+        c.run_scan(quick=True)
+        self.d.answers = [True]
+        c.auto_fix()
+        self.assertIn('RunScript(script.skinvariables,action=buildtemplate,force)', self.fk.builtins)
+
+
+class WindowTest(Base):
+    """The Kodi window class driven with fake controls: sections, remote moves, back, header skipping."""
+
+    def test_window_navigation(self):
+        import xbmcgui
+        from resources.lib.ui import window as W
+
+        class Addon(object):
+            def getAddonInfo(self, k):
+                return ''
+        w = W.AssistantWindow('x.xml', '', ctx=self.ctx, addon=Addon())
+        w.c.d = FakeDialogs()
+        w.onInit()
+        self.assertEqual(len(w.getControl(W.SECTION_LIST).items), 10)
+        self.assertEqual(w.getProperty('Najd.Title'), 'لوحة التحكم')
+        first = w.getControl(W.CONTENT_LIST).getSelectedPosition()
+        self.assertNotEqual(w.rows[first].kind, 'header')
+        # moving down the section list switches the section immediately
+        w.getControl(W.SECTION_LIST).selectItem(4)
+        w.onAction(xbmcgui.Action(W.ACTION_DOWN))
+        self.assertEqual(w.getProperty('Najd.Title'), 'إدارة Widgets')
+        # into the content list; header rows are skipped
+        w.onClick(W.SECTION_LIST)
+        self.assertEqual(w.getFocusId(), W.CONTENT_LIST)
+        lst = w.getControl(W.CONTENT_LIST)
+        hdr = [i for i, r in enumerate(w.rows) if r.kind == 'header'][0]
+        lst.selectItem(hdr)
+        w.onAction(xbmcgui.Action(W.ACTION_DOWN))
+        self.assertEqual(lst.getSelectedPosition(), hdr + 1)
+        # back from content goes to the section list, back again closes
+        w.onAction(xbmcgui.Action(W.ACTION_BACK))
+        self.assertEqual(w.getFocusId(), W.SECTION_LIST)
+        w.onAction(xbmcgui.Action(W.ACTION_BACK))
+        self.assertTrue(w.closing)
+
+
+# ------------------------------------------------------------------ real skins (optional)
+REAL = os.environ.get('NAJD_REAL_SKINS')
+
+
+@unittest.skipUnless(REAL and os.path.isdir(REAL), 'set NAJD_REAL_SKINS to run against real Arctic Fuse skins')
+class RealSkinTest(unittest.TestCase):
+    def test_real_skins(self):
+        from resources.lib.ui.controller import SECTIONS
+        for sid in ('skin.arctic.fuse', 'skin.arctic.fuse.2', 'skin.arctic.fuse.3'):
+            skin_dir = os.path.join(REAL, sid)
+            if not os.path.isdir(skin_dir):
+                continue
+            profile = tempfile.mkdtemp()
+            try:
+                fk = FakeKodi(skin_dir, profile, sid)
+                for a in ('script.skinvariables', 'script.texturemaker', 'plugin.video.themoviedb.helper',
+                          'resource.images.weathericons.white', 'resource.images.studios.coloured',
+                          'resource.font.robotocjksc', 'resource.images.arctic.splash'):
+                    fk.addons[a] = {'version': '99.0.0'}
+                ctx = make_context(fk)
+                from resources.lib.diagnostics.engine import DiagnosticEngine
+                t = time.time()
+                issues = DiagnosticEngine(ctx).run()
+                self.assertLess(time.time() - t, 10)
+                serious = [i.code for i in issues if i.severity in ('critical', 'high')]
+                # a fresh install has only one real problem: the home file is not generated yet
+                self.assertEqual(serious, ['gen_missing'], (sid, [(i.code, i.title) for i in issues]))
+                self.assertTrue(ctx.skin.widget_styles())
+                from resources.lib.ui.controller import Controller
+                c = Controller(ctx, FakeDialogs(), FakeHost(), '')
+                for i in range(len(SECTIONS)):
+                    c.section = i
+                    rows = c.rows()
+                    self.assertNotIn('تعذّر عرض', rows[0].label, (sid, SECTIONS[i][0]))
+            finally:
+                shutil.rmtree(profile, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    unittest.main()

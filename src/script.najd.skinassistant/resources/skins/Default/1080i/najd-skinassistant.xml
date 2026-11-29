@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Najd Skin Assistant: 1920x1080, right-to-left. Sections on the right (100), content list (200), details panel. -->
+<window>
+    <defaultcontrol always="true">100</defaultcontrol>
+    <animation type="WindowOpen" reversible="false"><effect type="fade" start="0" end="100" time="200"/></animation>
+    <animation type="WindowClose" reversible="false"><effect type="fade" start="100" end="0" time="150"/></animation>
+    <controls>
+        <control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>bg.jpg</texture></control>
+
+        <!-- header -->
+        <control type="image"><left>1772</left><top>34</top><width>96</width><height>96</height><texture>logo.png</texture><aspectratio>keep</aspectratio></control>
+        <control type="label"><left>1000</left><top>38</top><width>750</width><height>52</height><font>font45</font><textcolor>FFFFFFFF</textcolor><align>right</align><aligny>center</aligny><label>[B]مساعد سكن نجد[/B]</label></control>
+        <control type="label"><left>900</left><top>92</top><width>850</width><height>38</height><font>font12</font><textcolor>C8C8D4EA</textcolor><align>right</align><aligny>center</aligny><label>$INFO[Window.Property(Najd.Skin)]</label></control>
+        <control type="label"><left>60</left><top>50</top><width>700</width><height>40</height><font>font13</font><textcolor>C8C8D4EA</textcolor><align>left</align><aligny>center</aligny><label>$INFO[System.Time]  •  $INFO[System.Date]</label></control>
+
+        <!-- sections -->
+        <control type="image"><left>1450</left><top>160</top><width>440</width><height>880</height><texture border="24">panel.png</texture><colordiffuse>14FFFFFF</colordiffuse></control>
+        <control type="list" id="100">
+            <left>1462</left><top>176</top><width>416</width><height>850</height>
+            <onleft>200</onleft>
+            <orientation>vertical</orientation>
+            <scrolltime>150</scrolltime>
+            <itemlayout height="84" width="416">
+                <control type="image"><left>336</left><top>20</top><width>44</width><height>44</height><texture>$INFO[ListItem.Icon]</texture><colordiffuse>B4FFFFFF</colordiffuse></control>
+                <control type="label"><left>10</left><top>0</top><width>310</width><height>84</height><font>font13</font><textcolor>D2FFFFFF</textcolor><align>right</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
+            </itemlayout>
+            <focusedlayout height="84" width="416">
+                <control type="image"><left>0</left><top>4</top><width>416</width><height>76</height><texture border="24">panel.png</texture><colordiffuse>FFE9B949</colordiffuse><visible>Control.HasFocus(100)</visible></control>
+                <control type="image"><left>0</left><top>4</top><width>416</width><height>76</height><texture border="24">panel.png</texture><colordiffuse>2EFFFFFF</colordiffuse><visible>!Control.HasFocus(100)</visible></control>
+                <control type="image"><left>336</left><top>20</top><width>44</width><height>44</height><texture>$INFO[ListItem.Icon]</texture><colordiffuse>FF0E1726</colordiffuse><visible>Control.HasFocus(100)</visible></control>
+                <control type="image"><left>336</left><top>20</top><width>44</width><height>44</height><texture>$INFO[ListItem.Icon]</texture><colordiffuse>FFE9B949</colordiffuse><visible>!Control.HasFocus(100)</visible></control>
+                <control type="label"><left>10</left><top>0</top><width>310</width><height>84</height><font>font13</font><textcolor>FF0E1726</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label><visible>Control.HasFocus(100)</visible></control>
+                <control type="label"><left>10</left><top>0</top><width>310</width><height>84</height><font>font13</font><textcolor>FFFFFFFF</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label><visible>!Control.HasFocus(100)</visible></control>
+            </focusedlayout>
+        </control>
+
+        <!-- content header -->
+        <control type="label"><left>60</left><top>160</top><width>1350</width><height>60</height><font>font45</font><textcolor>FFE9B949</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[Window.Property(Najd.Title)][/B]</label></control>
+        <control type="label"><left>60</left><top>220</top><width>1350</width><height>40</height><font>font12</font><textcolor>C8C8D4EA</textcolor><align>right</align><aligny>center</aligny><label>$INFO[Window.Property(Najd.Hint)]</label></control>
+
+        <!-- content list -->
+        <control type="list" id="200">
+            <left>60</left><top>276</top><width>1350</width><height>560</height>
+            <onright>100</onright>
+            <pagecontrol>201</pagecontrol>
+            <orientation>vertical</orientation>
+            <scrolltime>150</scrolltime>
+            <itemlayout height="80" width="1350" condition="String.IsEqual(ListItem.Property(kind),header)">
+                <control type="label"><left>0</left><top>24</top><width>1340</width><height>56</height><font>font12</font><textcolor>FFE9B949</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label></control>
+                <control type="image"><left>0</left><top>76</top><width>1340</width><height>2</height><texture>white.png</texture><colordiffuse>33E9B949</colordiffuse></control>
+            </itemlayout>
+            <focusedlayout height="80" width="1350" condition="String.IsEqual(ListItem.Property(kind),header)">
+                <control type="label"><left>0</left><top>24</top><width>1340</width><height>56</height><font>font12</font><textcolor>FFE9B949</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label></control>
+                <control type="image"><left>0</left><top>76</top><width>1340</width><height>2</height><texture>white.png</texture><colordiffuse>88E9B949</colordiffuse><visible>Control.HasFocus(200)</visible></control>
+            </focusedlayout>
+            <itemlayout height="80" width="1350">
+                <control type="image"><left>0</left><top>4</top><width>1340</width><height>72</height><texture border="24">panel.png</texture><colordiffuse>12FFFFFF</colordiffuse></control>
+                <control type="image"><left>1322</left><top>16</top><width>10</width><height>48</height><texture border="5">pill.png</texture><colordiffuse>$INFO[ListItem.Property(color)]</colordiffuse></control>
+                <control type="image"><left>1258</left><top>18</top><width>44</width><height>44</height><texture>$INFO[ListItem.Icon]</texture><colordiffuse>A0FFFFFF</colordiffuse></control>
+                <control type="label"><left>480</left><top>0</top><width>760</width><height>80</height><font>font13</font><textcolor>F0FFFFFF</textcolor><align>right</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
+                <control type="label"><left>24</left><top>0</top><width>440</width><height>80</height><font>font12</font><textcolor>$INFO[ListItem.Property(color)]</textcolor><align>left</align><aligny>center</aligny><label>$INFO[ListItem.Label2]</label></control>
+            </itemlayout>
+            <focusedlayout height="80" width="1350">
+                <control type="image"><left>0</left><top>4</top><width>1340</width><height>72</height><texture border="24">panel.png</texture><colordiffuse>FFE9B949</colordiffuse><visible>Control.HasFocus(200)</visible></control>
+                <control type="image"><left>0</left><top>4</top><width>1340</width><height>72</height><texture border="24">panel.png</texture><colordiffuse>26FFFFFF</colordiffuse><visible>!Control.HasFocus(200)</visible></control>
+                <control type="image"><left>1322</left><top>16</top><width>10</width><height>48</height><texture border="5">pill.png</texture><colordiffuse>$INFO[ListItem.Property(color)]</colordiffuse><visible>!Control.HasFocus(200)</visible></control>
+                <control type="image"><left>1258</left><top>18</top><width>44</width><height>44</height><texture>$INFO[ListItem.Icon]</texture><colordiffuse>FF0E1726</colordiffuse><visible>Control.HasFocus(200)</visible></control>
+                <control type="image"><left>1258</left><top>18</top><width>44</width><height>44</height><texture>$INFO[ListItem.Icon]</texture><colordiffuse>FFFFFFFF</colordiffuse><visible>!Control.HasFocus(200)</visible></control>
+                <control type="label"><left>480</left><top>0</top><width>760</width><height>80</height><font>font13</font><textcolor>FF0E1726</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label><visible>Control.HasFocus(200)</visible></control>
+                <control type="label"><left>480</left><top>0</top><width>760</width><height>80</height><font>font13</font><textcolor>FFFFFFFF</textcolor><align>right</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label><visible>!Control.HasFocus(200)</visible></control>
+                <control type="label"><left>24</left><top>0</top><width>440</width><height>80</height><font>font12</font><textcolor>FF0E1726</textcolor><align>left</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label2][/B]</label><visible>Control.HasFocus(200)</visible></control>
+                <control type="label"><left>24</left><top>0</top><width>440</width><height>80</height><font>font12</font><textcolor>$INFO[ListItem.Property(color)]</textcolor><align>left</align><aligny>center</aligny><label>$INFO[ListItem.Label2]</label><visible>!Control.HasFocus(200)</visible></control>
+            </focusedlayout>
+        </control>
+        <control type="scrollbar" id="201">
+            <left>36</left><top>280</top><width>8</width><height>552</height>
+            <texturesliderbackground border="4">pill.png</texturesliderbackground>
+            <texturesliderbar colordiffuse="66FFFFFF" border="4">pill.png</texturesliderbar>
+            <texturesliderbarfocus colordiffuse="FFE9B949" border="4">pill.png</texturesliderbarfocus>
+            <orientation>vertical</orientation>
+            <showonepage>false</showonepage>
+            <onright>200</onright>
+            <onleft>200</onleft>
+        </control>
+        <control type="label"><left>60</left><top>300</top><width>1350</width><height>60</height><font>font13</font><textcolor>C8C8D4EA</textcolor><align>center</align><label>لا يوجد ما يُعرض</label><visible>String.IsEqual(Window.Property(Najd.Empty),true)</visible></control>
+
+        <!-- details of the focused row -->
+        <control type="image"><left>60</left><top>850</top><width>1350</width><height>190</height><texture border="24">panel.png</texture><colordiffuse>17FFFFFF</colordiffuse></control>
+        <control type="textbox">
+            <left>90</left><top>866</top><width>1290</width><height>160</height>
+            <font>font12</font><textcolor>E6FFFFFF</textcolor><align>right</align>
+            <autoscroll delay="4000" time="2500" repeat="6000">!Skin.HasSetting(Textboxes.DisableAutoscroll)</autoscroll>
+            <label>$INFO[Container(200).ListItem.Property(desc)]</label>
+        </control>
+
+        <!-- busy overlay -->
+        <control type="group">
+            <visible>String.IsEqual(Window.Property(Najd.Busy),true)</visible>
+            <animation effect="fade" start="0" end="100" time="150">Visible</animation>
+            <control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>white.png</texture><colordiffuse>B0050B18</colordiffuse></control>
+            <control type="image"><left>560</left><top>400</top><width>800</width><height>240</height><texture border="24">panel.png</texture><colordiffuse>FF13284A</colordiffuse></control>
+            <control type="image"><left>900</left><top>430</top><width>120</width><height>8</height><texture border="4">pill.png</texture><colordiffuse>FFE9B949</colordiffuse>
+                <animation effect="slide" start="-300,0" end="300,0" time="900" tween="sine" pulse="true" condition="true">Conditional</animation>
+            </control>
+            <control type="label"><left>580</left><top>470</top><width>760</width><height>60</height><font>font13</font><textcolor>FFFFFFFF</textcolor><align>center</align><aligny>center</aligny><label>[B]$INFO[Window.Property(Najd.BusyText)][/B]</label></control>
+            <control type="label"><left>580</left><top>540</top><width>760</width><height>60</height><font>font12</font><textcolor>C8C8D4EA</textcolor><align>center</align><aligny>center</aligny><label>$INFO[Window.Property(Najd.Progress)]</label></control>
+        </control>
+    </controls>
+</window>
