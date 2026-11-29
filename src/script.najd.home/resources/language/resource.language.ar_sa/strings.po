@@ -25,3 +25,23 @@ msgstr ""
 msgctxt "#32014"
 msgid "مهلة تحميل الصفوف من الإنترنت (ثانية)"
 msgstr ""
+
+msgctxt "#32020"
+msgid "الشكل"
+msgstr ""
+
+msgctxt "#32021"
+msgid "المسائي داكن بإحساس الزجاج، والنهاري فاتح. التلقائي: مسائي من 6 مساءً إلى 6 صباحاً."
+msgstr ""
+
+msgctxt "#32022"
+msgid "تلقائي حسب الوقت"
+msgstr ""
+
+msgctxt "#32023"
+msgid "نهاري"
+msgstr ""
+
+msgctxt "#32024"
+msgid "مسائي"
+msgstr ""

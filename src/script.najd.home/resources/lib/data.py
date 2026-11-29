@@ -184,40 +184,92 @@ class Sources(object):
         return out
 
     # ------------------------------------------------------------ apps
-    def apps(self, chosen=None):
+    def installed_apps(self):
         res = self.k.rpc('Addons.GetAddons', {'type': 'xbmc.python.pluginsource', 'enabled': True,
                                               'properties': ['name', 'thumbnail', 'fanart']}) or {}
         # real apps only: video/program plugins and the Najd apps; helper modules of skins are left out
         keep = lambda aid: aid.startswith('plugin.') or aid in ('script.najd.stats', 'service.prayer.najd')
-        apps = sorted([a for a in res.get('addons', []) if keep(a['addonid'])],
+        return sorted([a for a in res.get('addons', []) if keep(a['addonid'])],
                       key=lambda a: (a.get('name') or a['addonid']).lower())
+
+    def apps(self, chosen=None, builtins=False):
+        """Tiles for the chosen app ids, in their order (all installed apps when nothing is chosen)."""
+        apps = self.installed_apps()
         by_id = dict((a['addonid'], a) for a in apps)
-        ids = [i for i in (chosen or []) if i in by_id] or [a['addonid'] for a in apps]
-        out = []
-        for i in ids:
-            a = by_id[i]
-            out.append({'label': a.get('name') or i, 'label2': '', 'art': {'icon': a.get('thumbnail', ''),
-                        'fanart': a.get('fanart', '')}, 'action': ('folder', 'plugin://%s/' % i), 'plot': '',
-                        'genre': '', 'meta': '', 'progress': 0})
+        known = lambda i: i in by_id or i in BUILTIN_APPS
+        ids = [i for i in (chosen or []) if known(i)] or [a['addonid'] for a in apps]
+        out = [app_tile(i, by_id.get(i)) for i in ids]
+        if builtins:
+            out += [app_tile(i) for i in BUILTIN_ORDER if i not in ids]
         return out
 
+    def _apps_file(self):
+        return os.path.join(self.profile, 'apps.json')
+
     def chosen_apps(self):
-        """The apps picked in «مساعد سكن نجد» (shared), when that add-on is installed."""
-        p = os.path.join(self.profile, '..', 'script.najd.skinassistant', 'apps.json')
-        try:
-            with open(p) as f:
-                data = json.load(f)
-            return [a for a in data if isinstance(a, str)]
-        except (IOError, OSError, ValueError):
-            return []
+        """The apps of the «تطبيقاتي» row: this add-on's own list, else the one picked in «مساعد سكن نجد»."""
+        for p in (self._apps_file(), os.path.join(self.profile, '..', 'script.najd.skinassistant', 'apps.json')):
+            try:
+                with open(p) as f:
+                    data = json.load(f)
+                return [a for a in data if isinstance(a, str)]
+            except (IOError, OSError, ValueError):
+                continue
+        return []
+
+    def save_apps(self, ids):
+        if not os.path.isdir(self.profile):
+            os.makedirs(self.profile)
+        tmp = self._apps_file() + '.tmp'
+        with open(tmp, 'w') as f:
+            json.dump(list(ids), f)
+        os.replace(tmp, self._apps_file())
+
+    def my_app_ids(self):
+        """The ids actually shown in «تطبيقاتي» right now."""
+        return [t['id'] for t in self.apps(self.chosen_apps())]
+
+
+# library shortcuts that can sit in the apps row like any app
+BUILTIN_APPS = {
+    'najd:movies': ('مكتبة الأفلام', 'g_film', 'ActivateWindow(Videos,videodb://movies/titles/,return)'),
+    'najd:tvshows': ('مكتبة المسلسلات', 'g_tv', 'ActivateWindow(Videos,videodb://tvshows/titles/,return)'),
+    'najd:favourites': ('المفضلة', 'g_star', 'ActivateWindow(FavouritesBrowser)'),
+}
+BUILTIN_ORDER = ('najd:movies', 'najd:tvshows', 'najd:favourites')
+ADD_TILE = {'id': '', 'label': 'إضافة', 'label2': '', 'art': {'icon': 'g_plus'}, 'action': ('add', ''),
+            'plot': '', 'genre': '', 'meta': '', 'progress': 0}
+
+
+def app_tile(aid, addon=None):
+    if aid in BUILTIN_APPS:
+        name, icon, cmd = BUILTIN_APPS[aid]
+        return {'id': aid, 'label': name, 'label2': '', 'art': {'icon': icon}, 'action': ('builtin', cmd),
+                'plot': '', 'genre': '', 'meta': '', 'progress': 0}
+    addon = addon or {}
+    return {'id': aid, 'label': addon.get('name') or aid, 'label2': '',
+            'art': {'icon': addon.get('thumbnail', ''), 'fanart': addon.get('fanart', '')},
+            'action': ('folder', 'plugin://%s/' % aid), 'plot': '', 'genre': '', 'meta': '', 'progress': 0}
+
+
+def move(ids, aid, step):
+    """ids with aid moved step places (clamped)."""
+    ids = list(ids)
+    if aid not in ids:
+        return ids
+    i = ids.index(aid)
+    j = max(0, min(len(ids) - 1, i + step))
+    ids.insert(j, ids.pop(i))
+    return ids
 
 
 SETTINGS = (
-    ('كودي', 'd_gear.png', 'ActivateWindow(Settings)'),
-    ('السكن', 'd_gear.png', 'ActivateWindow(SkinSettings)'),
-    ('مساعد نجد', 'd_apps.png', 'RunScript(script.najd.skinassistant)'),
-    ('تطبيقاتي', 'd_apps.png', 'RunScript(script.najd.skinassistant,section=customize)'),
-    ('رئيسية السكن', 'd_apps.png', 'close'),
+    ('الحساب', 'g_user', 'account'),
+    ('نهاري ومسائي', 'g_moon', 'look'),
+    ('كودي', 'g_gear', 'ActivateWindow(Settings)'),
+    ('السكن', 'g_gear', 'ActivateWindow(SkinSettings)'),
+    ('مساعد نجد', 'g_apps', 'RunScript(script.najd.skinassistant)'),
+    ('رئيسية السكن', 'g_apps', 'close'),
 )
 
 
@@ -226,7 +278,7 @@ def page(src, tab):
     out = {'apps_title': '', 'apps': [], 'hero': [], 'rows': [], 'empty': ''}
     if tab == 'home':
         out['apps_title'] = 'تطبيقاتي'
-        out['apps'] = src.apps(src.chosen_apps())
+        out['apps'] = src.apps(src.chosen_apps()) + [dict(ADD_TILE)]
         trending = src.tmdb_list('trending_week', 'movie') + src.tmdb_list('trending_week', 'tv')
         new = src.recent_movies() + src.recent_episodes()
         out['hero'] = [i for i in trending + new if i['art'].get('fanart')][:5]
@@ -246,14 +298,14 @@ def page(src, tab):
                            ('الأشهر هذا الشهر', src.month('tv'))]
     elif tab == 'apps':
         out['apps_title'] = 'كل التطبيقات'
-        out['apps'] = src.apps()
+        out['apps'] = src.apps(builtins=True)
     elif tab == 'settings':
         out['apps_title'] = 'الإعدادات'
-        out['apps'] = [{'label': l, 'label2': '', 'art': {'icon': icon}, 'action': ('builtin', cmd), 'plot': '',
+        out['apps'] = [{'id': '', 'label': l, 'label2': '', 'art': {'icon': icon}, 'action': ('builtin', cmd), 'plot': '',
                         'genre': '', 'meta': '', 'progress': 0} for l, icon, cmd in SETTINGS]
     elif tab == 'search':
         out['empty'] = 'اضغط «موافق» على تبويب «بحث» واكتب ما تبحث عنه'
-    if not out['apps'] and not out['hero'] and not any(items for _t, items in out['rows']) and not out['empty']:
+    if not [a for a in out['apps'] if a['action'][0] != 'add'] and not out['hero'] and not any(items for _t, items in out['rows']) and not out['empty']:
         out['empty'] = 'لا يوجد محتوى بعد: أضف أفلاماً لمكتبتك أو ثبّت TMDb Helper.'
     return out
 
@@ -265,6 +317,15 @@ def search_page(src, text):
     if not local and not online:
         out['empty'] = 'لا نتائج لـ «%s»' % text
     return out
+
+
+def is_dark(look, hour):
+    """look: 0 = automatic (evening look from 18:00 to 06:00), 1 = day, 2 = evening."""
+    return look == 2 or (look == 0 and (hour >= 18 or hour < 6))
+
+
+def window_xml(dark):
+    return 'najd-home-dark.xml' if dark else 'najd-home.xml'
 
 
 def stamp():

@@ -91,10 +91,46 @@ class PageTests(unittest.TestCase):
         self.assertEqual(src.chosen_apps(), ['plugin.video.b'])
         self.assertEqual(D.Sources(FakeKodi(), profile='/nonexistent').chosen_apps(), [])
 
+    def test_home_ends_with_the_add_tile(self):
+        p = D.page(D.Sources(FakeKodi()), 'home')
+        self.assertEqual(p['apps'][-1]['action'], ('add', ''))
+        self.assertTrue(all(a['action'][0] != 'add' for a in p['apps'][:-1]))
+
+    def test_saved_apps_with_library_shortcuts(self):
+        root = tempfile.mkdtemp()
+        src = D.Sources(FakeKodi(), profile=os.path.join(root, 'script.najd.home'))
+        src.save_apps(['najd:movies', 'plugin.video.b', 'plugin.gone'])
+        self.assertEqual(src.chosen_apps(), ['najd:movies', 'plugin.video.b', 'plugin.gone'])
+        tiles = src.apps(src.chosen_apps())
+        self.assertEqual([t['id'] for t in tiles], ['najd:movies', 'plugin.video.b'])     # uninstalled dropped
+        self.assertEqual(tiles[0]['action'][0], 'builtin')
+        self.assertEqual(src.my_app_ids(), ['najd:movies', 'plugin.video.b'])
+        # the apps tab offers every app plus the library shortcuts
+        ids = [t['id'] for t in D.page(src, 'apps')['apps']]
+        self.assertEqual(ids[:3], ['plugin.video.a', 'plugin.video.b', 'script.najd.stats'])
+        self.assertEqual(ids[3:], list(D.BUILTIN_ORDER))
+
+    def test_move(self):
+        self.assertEqual(D.move(['a', 'b', 'c'], 'a', 1), ['b', 'a', 'c'])
+        self.assertEqual(D.move(['a', 'b', 'c'], 'a', -1), ['a', 'b', 'c'])
+        self.assertEqual(D.move(['a', 'b', 'c'], 'c', 1), ['a', 'b', 'c'])
+        self.assertEqual(D.move(['a', 'b'], 'x', 1), ['a', 'b'])
+
+    def test_looks(self):
+        self.assertTrue(D.is_dark(0, 20) and D.is_dark(0, 3) and not D.is_dark(0, 12))
+        self.assertFalse(D.is_dark(1, 23))
+        self.assertTrue(D.is_dark(2, 12))
+        self.assertEqual(D.window_xml(True), 'najd-home-dark.xml')
+        here = os.path.join(os.path.dirname(__file__), '..', 'resources', 'skins', 'Default', '1080i')
+        for dark in (True, False):
+            self.assertTrue(os.path.exists(os.path.join(here, D.window_xml(dark))))
+
     def test_settings_tab_actions(self):
         p = D.page(D.Sources(FakeKodi()), 'settings')
         self.assertTrue(all(a['action'][0] == 'builtin' for a in p['apps']))
-        self.assertIn(('builtin', 'close'), [a['action'] for a in p['apps']])
+        acts = [a['action'] for a in p['apps']]
+        for a in (('builtin', 'close'), ('builtin', 'account'), ('builtin', 'look')):
+            self.assertIn(a, acts)
 
     def test_search(self):
         p = D.search_page(D.Sources(FakeKodi()), 'Sil"ent')
