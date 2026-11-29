@@ -111,6 +111,21 @@ SECTIONS = {
     'apps': ('تطبيقاتي', ('video-addons', 'addons', 'addon'), [
         {'label': 'تطبيقاتي', 'path': 'addons://sources/video/', 'target': 'videos', 'widget_style': 'Square'},
         {'label': 'المفضلة', 'path': 'favourites://', 'target': 'videos', 'widget_style': 'Square'}], False),
+    # «تلفزيون» pages: history first, then this week, then this month
+    'series_page': ('مسلسلات', ('tv',), [
+        {'label': 'سجل المسلسلات', 'path': 'special://skin/extras/playlists/RecentEpisodes.xsp', 'target': 'videos',
+         'widget_style': 'Landscape'},
+        tmdb_list('trending_week', 'tv', 'الأشهر هذا الأسبوع', 'Landscape'),
+        {'label': 'الأشهر هذا الشهر', 'target': 'videos', 'widget_style': 'Landscape',
+         'path': 'plugin://%s/?info=discover&tmdb_type=tv&sort_by=popularity.desc&air_date.gte=t-30&air_date.lte=t-0'
+                 '&vote_count.gte=20&with_id=True%s' % (TMDB, RELOAD)}], False),
+    'movies_page': ('أفلام', ('film', 'clapperboard'), [
+        {'label': 'سجل الأفلام', 'path': 'special://skin/extras/playlists/RecentMovies.xsp', 'target': 'videos',
+         'widget_style': 'Landscape'},
+        tmdb_list('trending_week', 'movie', 'الأفضل هذا الأسبوع', 'Landscape'),
+        {'label': 'الأفضل هذا الشهر', 'target': 'videos', 'widget_style': 'Landscape',
+         'path': 'plugin://%s/?info=discover&tmdb_type=movie&sort_by=vote_average.desc&primary_release_date.gte=t-45'
+                 '&primary_release_date.lte=t-0&vote_count.gte=30&with_id=True%s' % (TMDB, RELOAD)}], False),
     'my_tv': ('مسلسلاتي', ('tv', 'video'), library([
         ('أكمل المشاهدة', 'special://skin/extras/playlists/InProgressEpisodes.xsp'),
         ('أحدث الحلقات', 'videodb://recentlyaddedepisodes/'),
@@ -149,6 +164,9 @@ THEMES = (
     ('simple', 'بسيط', 'ثلاثة أقسام فقط وواجهة هادئة', ('movies', 'tv', 'arabic'), 'ffb0bec5', 'Landscape'),
     ('glass', 'زجاجي هادئ', 'إحساس تطبيقات البث الأنيقة: قائمة علوية نصية، صورة كبيرة، بطاقات عريضة، زجاج داكن',
      ('movies', 'tv', 'kids', 'my_movies', 'my_tv'), 'ffffffff', ''),
+    ('tv_home', 'تلفزيون', 'الرئيسية صف تطبيقاتك الكبير فقط؛ يمين: مسلسلات (السجل، الأشهر هذا الأسبوع ثم الشهر)، '
+     'ويمين مرة ثانية: أفلام (السجل، الأفضل هذا الأسبوع ثم الشهر)',
+     ('series_page', 'movies_page'), 'ffffffff', ''),
     ('glass_side', 'زجاجي جانبي', 'صورة بعرض الشاشة وقائمة جانبية للأقسام والتطبيقات، وتحتها «أكمل المشاهدة» ببطاقات عريضة',
      ('movies', 'tv', 'kids', 'apps', 'my_movies', 'my_tv'), 'ffffffff', ''),
     ('glass_dock', 'زجاجي بشريط تطبيقات', 'صورة كبيرة وتحتها صف أيقونات تطبيقاتك مستديرة، ثم «أكمل المشاهدة» والرائج',
@@ -169,6 +187,8 @@ THEME_HOME = {
 }
 # the two variants share the calm-glass start page; the dock puts the apps row first
 THEME_HOME['glass_side'] = THEME_HOME['glass']
+THEME_HOME['tv_home'] = (('تطبيقاتي', 'plugin://script.najd.skinassistant/?action=apps&reload='
+                                       '$INFO[Window(Home).Property(NajdApps.Reload)]', 'Landscape', False),)
 THEME_HOME['glass_dock'] = (('تطبيقاتي', 'addons://sources/video/', 'Square', False),) + THEME_HOME['glass']
 
 
@@ -200,6 +220,7 @@ THEME_LOOK = {
 THEME_LOOK['glass_side'] = dict(THEME_LOOK['glass'], bools=dict(THEME_LOOK['glass']['bools'],
                                                                 **{'HomeSwitcher.Vertical': True}))
 THEME_LOOK['glass_dock'] = dict(THEME_LOOK['glass'])
+THEME_LOOK['tv_home'] = dict(THEME_LOOK['glass'])
 
 
 class SectionBuilder(object):
@@ -230,6 +251,8 @@ class SectionBuilder(object):
             p = w['path']
             if p.startswith('special://skin/') and not os.path.exists(self.ctx.kodi.translate(p)):
                 continue                           # this skin has no such playlist
+            if not self.tmdb_ok and p.startswith('plugin://%s/' % TMDB):
+                continue
             st = style or w.get('widget_style')
             if st and st in self.styles:
                 w['widget_style'] = st
@@ -365,7 +388,7 @@ class SectionBuilder(object):
         for label, src, style, online in THEME_HOME.get(tid, ()):
             if online and not self.tmdb_ok:
                 continue
-            if ':' in src and not src.startswith(('special://', 'videodb://')):
+            if ':' in src and '://' not in src:
                 info, kind = src.split(':')
                 w = tmdb_list(info, kind, label, style)
             else:

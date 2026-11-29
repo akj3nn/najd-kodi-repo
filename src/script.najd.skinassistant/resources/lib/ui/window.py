@@ -68,6 +68,9 @@ class AssistantWindow(xbmcgui.WindowXMLDialog):
             li.setArt({'icon': r.icon or 'g_info.png'})
             li.setProperty('desc', r.desc or '')
             li.setProperty('color', r.color or 'FFFFFFFF')
+            # Kodi does not evaluate infolabels in <textcolor>: colour the second label with a tag instead
+            col = (r.color or 'C8C8D4EA').lower()
+            li.setProperty('label2c', '[COLOR %s]%s[/COLOR]' % (col, r.label2) if r.label2 else '')
             li.setProperty('kind', r.kind)
             items.append(li)
         lst.reset()

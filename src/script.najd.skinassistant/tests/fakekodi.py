@@ -58,6 +58,10 @@ class FakeKodi(object):
                 self.addons[p['addonid']]['enabled'] = p['enabled']
                 return ok('OK')
             return err('Invalid params.')
+        if m == 'Addons.GetAddons':
+            out = [{'addonid': k, 'name': v.get('name', k), 'thumbnail': 'icon-%s.png' % k, 'fanart': ''}
+                   for k, v in self.addons.items() if v.get('plugin') and v.get('enabled', True)]
+            return ok({'addons': out, 'limits': {'total': len(out)}})
         if m == 'Settings.GetSettingValue':
             if p['setting'] in self.settings:
                 return ok({'value': self.settings[p['setting']]})

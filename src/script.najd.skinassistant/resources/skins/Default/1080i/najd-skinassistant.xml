@@ -45,31 +45,32 @@
             <pagecontrol>201</pagecontrol>
             <orientation>vertical</orientation>
             <scrolltime>150</scrolltime>
-            <itemlayout height="80" width="1350" condition="String.IsEqual(ListItem.Property(kind),header)">
-                <control type="label"><left>0</left><top>24</top><width>1340</width><height>56</height><font>font12</font><textcolor>FFE9B949</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label></control>
-                <control type="image"><left>0</left><top>76</top><width>1340</width><height>2</height><texture>white.png</texture><colordiffuse>33E9B949</colordiffuse></control>
-            </itemlayout>
-            <focusedlayout height="80" width="1350" condition="String.IsEqual(ListItem.Property(kind),header)">
-                <control type="label"><left>0</left><top>24</top><width>1340</width><height>56</height><font>font12</font><textcolor>FFE9B949</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label></control>
-                <control type="image"><left>0</left><top>76</top><width>1340</width><height>2</height><texture>white.png</texture><colordiffuse>88E9B949</colordiffuse><visible>Control.HasFocus(200)</visible></control>
-            </focusedlayout>
+            <!-- one layout per state; headers and rows are told apart with visible conditions (Kodi does not
+                 evaluate infolabels in textcolor, so row colours come as [COLOR] tags in the labels) -->
             <itemlayout height="80" width="1350">
-                <control type="image"><left>0</left><top>4</top><width>1340</width><height>72</height><texture border="24">panel.png</texture><colordiffuse>12FFFFFF</colordiffuse></control>
-                <control type="image"><left>1322</left><top>16</top><width>10</width><height>48</height><texture border="5">pill.png</texture><colordiffuse>$INFO[ListItem.Property(color)]</colordiffuse></control>
-                <control type="image"><left>1258</left><top>18</top><width>44</width><height>44</height><texture>$INFO[ListItem.Icon]</texture><colordiffuse>A0FFFFFF</colordiffuse></control>
-                <control type="label"><left>480</left><top>0</top><width>760</width><height>80</height><font>font13</font><textcolor>F0FFFFFF</textcolor><align>right</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
-                <control type="label"><left>24</left><top>0</top><width>440</width><height>80</height><font>font12</font><textcolor>$INFO[ListItem.Property(color)]</textcolor><align>left</align><aligny>center</aligny><label>$INFO[ListItem.Label2]</label></control>
+                <control type="label"><left>0</left><top>24</top><width>1340</width><height>56</height><font>font12</font><textcolor>FFE9B949</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label><visible>String.IsEqual(ListItem.Property(kind),header)</visible></control>
+                <control type="image"><left>0</left><top>76</top><width>1340</width><height>2</height><texture>white.png</texture><colordiffuse>33E9B949</colordiffuse><visible>String.IsEqual(ListItem.Property(kind),header)</visible></control>
+                <control type="group"><visible>!String.IsEqual(ListItem.Property(kind),header)</visible>
+                    <control type="image"><left>0</left><top>4</top><width>1340</width><height>72</height><texture border="24">panel.png</texture><colordiffuse>12FFFFFF</colordiffuse></control>
+                    <control type="image"><left>1322</left><top>16</top><width>10</width><height>48</height><texture border="5">pill.png</texture><colordiffuse>$INFO[ListItem.Property(color)]</colordiffuse></control>
+                    <control type="image"><left>1258</left><top>18</top><width>44</width><height>44</height><texture>$INFO[ListItem.Icon]</texture><colordiffuse>A0FFFFFF</colordiffuse></control>
+                    <control type="label"><left>480</left><top>0</top><width>760</width><height>80</height><font>font13</font><textcolor>F0FFFFFF</textcolor><align>right</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
+                    <control type="label"><left>24</left><top>0</top><width>440</width><height>80</height><font>font12</font><textcolor>C8C8D4EA</textcolor><align>left</align><aligny>center</aligny><label>$INFO[ListItem.Property(label2c)]</label></control>
+                </control>
             </itemlayout>
             <focusedlayout height="80" width="1350">
-                <control type="image"><left>0</left><top>4</top><width>1340</width><height>72</height><texture border="24">panel.png</texture><colordiffuse>FFE9B949</colordiffuse><visible>Control.HasFocus(200)</visible></control>
-                <control type="image"><left>0</left><top>4</top><width>1340</width><height>72</height><texture border="24">panel.png</texture><colordiffuse>26FFFFFF</colordiffuse><visible>!Control.HasFocus(200)</visible></control>
-                <control type="image"><left>1322</left><top>16</top><width>10</width><height>48</height><texture border="5">pill.png</texture><colordiffuse>$INFO[ListItem.Property(color)]</colordiffuse><visible>!Control.HasFocus(200)</visible></control>
-                <control type="image"><left>1258</left><top>18</top><width>44</width><height>44</height><texture>$INFO[ListItem.Icon]</texture><colordiffuse>FF0E1726</colordiffuse><visible>Control.HasFocus(200)</visible></control>
-                <control type="image"><left>1258</left><top>18</top><width>44</width><height>44</height><texture>$INFO[ListItem.Icon]</texture><colordiffuse>FFFFFFFF</colordiffuse><visible>!Control.HasFocus(200)</visible></control>
-                <control type="label"><left>480</left><top>0</top><width>760</width><height>80</height><font>font13</font><textcolor>FF0E1726</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label><visible>Control.HasFocus(200)</visible></control>
-                <control type="label"><left>480</left><top>0</top><width>760</width><height>80</height><font>font13</font><textcolor>FFFFFFFF</textcolor><align>right</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label><visible>!Control.HasFocus(200)</visible></control>
-                <control type="label"><left>24</left><top>0</top><width>440</width><height>80</height><font>font12</font><textcolor>FF0E1726</textcolor><align>left</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label2][/B]</label><visible>Control.HasFocus(200)</visible></control>
-                <control type="label"><left>24</left><top>0</top><width>440</width><height>80</height><font>font12</font><textcolor>$INFO[ListItem.Property(color)]</textcolor><align>left</align><aligny>center</aligny><label>$INFO[ListItem.Label2]</label><visible>!Control.HasFocus(200)</visible></control>
+                <control type="label"><left>0</left><top>24</top><width>1340</width><height>56</height><font>font12</font><textcolor>FFE9B949</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label><visible>String.IsEqual(ListItem.Property(kind),header)</visible></control>
+                <control type="group"><visible>!String.IsEqual(ListItem.Property(kind),header)</visible>
+                    <control type="image"><left>0</left><top>4</top><width>1340</width><height>72</height><texture border="24">panel.png</texture><colordiffuse>FFE9B949</colordiffuse><visible>Control.HasFocus(200)</visible></control>
+                    <control type="image"><left>0</left><top>4</top><width>1340</width><height>72</height><texture border="24">panel.png</texture><colordiffuse>26FFFFFF</colordiffuse><visible>!Control.HasFocus(200)</visible></control>
+                    <control type="image"><left>1322</left><top>16</top><width>10</width><height>48</height><texture border="5">pill.png</texture><colordiffuse>$INFO[ListItem.Property(color)]</colordiffuse><visible>!Control.HasFocus(200)</visible></control>
+                    <control type="image"><left>1258</left><top>18</top><width>44</width><height>44</height><texture>$INFO[ListItem.Icon]</texture><colordiffuse>FF0E1726</colordiffuse><visible>Control.HasFocus(200)</visible></control>
+                    <control type="image"><left>1258</left><top>18</top><width>44</width><height>44</height><texture>$INFO[ListItem.Icon]</texture><colordiffuse>FFFFFFFF</colordiffuse><visible>!Control.HasFocus(200)</visible></control>
+                    <control type="label"><left>480</left><top>0</top><width>760</width><height>80</height><font>font13</font><textcolor>FF0E1726</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label><visible>Control.HasFocus(200)</visible></control>
+                    <control type="label"><left>480</left><top>0</top><width>760</width><height>80</height><font>font13</font><textcolor>FFFFFFFF</textcolor><align>right</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label><visible>!Control.HasFocus(200)</visible></control>
+                    <control type="label"><left>24</left><top>0</top><width>440</width><height>80</height><font>font12</font><textcolor>FF0E1726</textcolor><align>left</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label2][/B]</label><visible>Control.HasFocus(200)</visible></control>
+                    <control type="label"><left>24</left><top>0</top><width>440</width><height>80</height><font>font12</font><textcolor>C8C8D4EA</textcolor><align>left</align><aligny>center</aligny><label>$INFO[ListItem.Property(label2c)]</label><visible>!Control.HasFocus(200)</visible></control>
+                </control>
             </focusedlayout>
         </control>
         <control type="scrollbar" id="201">

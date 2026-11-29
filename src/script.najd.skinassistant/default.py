@@ -40,7 +40,20 @@ def quickscan(ctx):
 
 def main():
     from resources.lib.app import make_context
-    args = _args()
+    plugin_args = None
+    if len(sys.argv) > 2 and sys.argv[1].isdigit():        # called as a plugin (a skin widget, JSON-RPC)
+        import urllib.parse
+        query = dict(urllib.parse.parse_qsl(sys.argv[2].lstrip('?')))
+        handle = int(sys.argv[1])
+        if query.get('action') == 'apps':
+            ctx, _addon = make_context()
+            from resources.lib.ux.apps import serve
+            return serve(handle, ctx)
+        import xbmcplugin
+        xbmcplugin.endOfDirectory(handle, succeeded=False)
+        # the same commands as RunScript: ?theme=najd, ?rebuild=1, ?section=doctor ...
+        plugin_args = dict((k, v if v not in ('', '1', 'true') else True) for k, v in query.items())
+    args = plugin_args if plugin_args is not None else _args()
     ctx, addon = make_context()
     if 'quickscan' in args:
         return quickscan(ctx)

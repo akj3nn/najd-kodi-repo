@@ -37,6 +37,9 @@ class CustomizeView(View):
                     action('ثيمات جاهزة للرئيسية (%d)' % len(THEMES), lambda: self.c.push(ThemesView(self.c)),
                            'تصميم كامل بضغطة: الأقسام وودجاتها ولونها ونمط عرضها. عائلي، آسيوي، عربي، عالمي…',
                            icon='g_magic.png'),
+                    action('تطبيقات الصفحة الرئيسية', self.pick_apps,
+                           'اختر التطبيقات التي تظهر في صف «تطبيقاتي» ورتّبها (ثيم «تلفزيون» و«زجاجي بشريط تطبيقات»).',
+                           icon='g_widget.png'),
                     action('إضافة أقسام جاهزة', self.add_ready_sections,
                            '، '.join(v[0] for v in SECTIONS.values()), icon='g_plus.png')]
         out.append(header('الألوان والمظهر'))
@@ -287,6 +290,31 @@ class CustomizeView(View):
         self.d.notify('طُبّق على %d ودجت' % count)
         self.c.ask_rebuild()
         self.c.refresh()
+
+    def pick_apps(self):
+        from resources.lib.ux.apps import Apps, installed
+        apps = installed(self.ctx.kodi)
+        if not apps:
+            return self.d.ok('', 'لا توجد إضافات فيديو أو برامج مثبتة تُفتح كقائمة.')
+        store = Apps(self.ctx)
+        chosen = store.chosen()
+        picked = self.d.multiselect('اختر تطبيقاتك (%d مثبت)' % len(apps),
+                                    [(name, '✓ مختار' if aid in chosen else '', icon) for aid, name, icon, _f in apps])
+        if not picked:
+            return
+        ids = [apps[i][0] for i in picked]
+        names = dict((a[0], a[1]) for a in apps)
+        order = []
+        while len(ids) > 1 and self.d.yesno('الترتيب', 'رتّب التطبيقات بنفسك؟[CR]لا = بالترتيب الأبجدي', yes='رتّب', no='لا'):
+            while ids:
+                n = self.d.select('التطبيق رقم %d' % (len(order) + 1), [names[i] for i in ids] + ['الباقي كما هو'])
+                if n < 0 or n == len(ids):
+                    break
+                order.append(ids.pop(n))
+            break
+        store.save(order + ids)
+        self.ctx.skin.reload_widgets()
+        self.d.notify('حُفظت %d تطبيقات' % len(order + ids))
 
     def add_ready_sections(self):
         b = SectionBuilder(self.ctx)

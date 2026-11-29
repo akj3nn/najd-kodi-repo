@@ -778,6 +778,43 @@ class StudioTest(Base):
         self.assertIn('RunScript(script.skinvariables,action=buildtemplate,force)', self.fk.builtins)
 
 
+# ------------------------------------------------------------------ «تلفزيون»
+class TvThemeTest(Base):
+    def test_apps_row_follows_the_users_choice(self):
+        from resources.lib.ux.apps import Apps, installed
+        self.fk.addons.update({'plugin.video.b': {'plugin': True, 'name': 'Beta'},
+                               'plugin.video.a': {'plugin': True, 'name': 'Alpha'},
+                               'plugin.video.off': {'plugin': True, 'enabled': False}})
+        self.assertEqual([a[0] for a in installed(self.ctx.kodi)], ['plugin.video.a', 'plugin.video.b'])
+        apps = Apps(self.ctx)
+        self.assertEqual([a[1] for a in apps.listing()], ['Alpha', 'Beta'])        # nothing chosen: all of them
+        apps.save(['plugin.video.b', 'plugin.video.gone', 'plugin.video.a'])
+        self.assertEqual([a[1] for a in apps.listing()], ['Beta', 'Alpha'])        # user order, missing left out
+        self.assertTrue(self.fk.props.get('NajdApps.Reload'))
+
+    def test_theme_pages(self):
+        from resources.lib.ux.sections import SectionBuilder
+        write(os.path.join(self.skin_dir, 'extras', 'playlists', 'RecentEpisodes.xsp'), '<smartplaylist/>')
+        b = SectionBuilder(self.ctx)
+        eds = b.theme_editors('tv_home')
+        for e in eds:
+            e.save()
+        hubs = jload(self.user_file('hubs'))
+        self.assertEqual([h['label'] for h in hubs if h.get('disabled') != 'True'], ['مسلسلات', 'أفلام'])
+        series = [w['label'] for w in jload(self.user_file('1101widgets'))]
+        self.assertEqual(series, ['سجل المسلسلات', 'الأشهر هذا الأسبوع', 'الأشهر هذا الشهر'])
+        home = jload(self.user_file('homewidgets'))
+        self.assertEqual(len(home), 1)
+        self.assertTrue(home[0]['path'].startswith('plugin://script.najd.skinassistant/?action=apps'))
+        self.assertEqual(home[0]['widget_style'], 'Landscape')
+        cmds, _k, _s = b.theme_look('tv_home')
+        self.assertIn('Skin.SetBool(TMDbHelper.EnableBlur)', cmds)
+        # without TMDb Helper the pages keep their history rows
+        self.fk.addons['plugin.video.themoviedb.helper']['enabled'] = False
+        b = SectionBuilder(self.ctx)
+        self.assertEqual([w['label'] for w in b.widgets('series_page')], ['سجل المسلسلات'])
+
+
 # ------------------------------------------------------------------ home doctor
 class DoctorTest(Base):
     def test_stale_and_empty_home_file(self):
