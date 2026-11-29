@@ -117,7 +117,7 @@ class SkinOptions(object):
             cat = group.get('category') or 'other'
             title = self.text(cats.get(cat, {}).get('label', cat)) or cat
             gtitle = self.text(group.get('label', ''))
-            label = self.text(s.get('label', '')) or key
+            label = self.text(s.get('label', '')) or key.replace('_', ' ')
             item = SettingItem(key, title, label, (gtitle + ' — ' if gtitle else '') + self.text(s.get('description', '')),
                                actions, toggle, sel if s.get('control') == 'radiobutton' else None)
             out.setdefault((order.index(cat) if cat in order else 99, title), []).append(item)

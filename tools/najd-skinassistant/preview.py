@@ -17,44 +17,38 @@ sys.path.insert(0, os.path.join(ADDON, 'tests'))
 sys.path.insert(0, ADDON)
 from fakekodi import FakeKodi, make_context  # noqa: E402
 
-SKIN_DIR, SKIN_ID, SECTION, OUT = sys.argv[1:5]
-FOCUS = int(sys.argv[5]) if len(sys.argv) > 5 else 200
 MEDIA = os.path.join(ADDON, 'resources/skins/Default/media')
 SIZES = {'font12': 26, 'font13': 30, 'font14': 33, 'font45': 46}
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 FONTB = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 
-# ---------------- run the controller ----------------
-prof = tempfile.mkdtemp()
-fk = FakeKodi(SKIN_DIR, prof, SKIN_ID)
-for a in ('script.skinvariables', 'script.texturemaker', 'plugin.video.themoviedb.helper', 'resource.font.robotocjksc',
-          'resource.images.weathericons.white', 'resource.images.studios.coloured', 'resource.images.arctic.splash'):
-    fk.addons[a] = {'version': '99'}
-ctx = make_context(fk)
-from resources.lib.ui.controller import SECTIONS, Controller  # noqa: E402
-from resources.lib.diagnostics.engine import DiagnosticEngine  # noqa: E402
-DiagnosticEngine(ctx).run()
-
-
+# ---------------- controller with a fake Kodi ----------------
 class Host(object):
     def refresh(self):
         pass
 
+    def close(self):
+        pass
 
-c = Controller(ctx, None, Host(), ADDON)
-c.goto(SECTION.split(':')[0])
-if SECTION == 'customize:themes':        # a sub-page
-    from resources.lib.ui.customize import ThemesView  # noqa: E402
-    c.push(ThemesView(c))
-rows = c.rows()
-skin = ctx.skin
-props = {'Najd.Skin': '%s %s  •  Kodi 21' % (skin.name, skin.version), 'Najd.Title': c.view.title,
-         'Najd.Hint': c.view.hint}
-sections = [{'label': t, 'icon': i, 'props': {}} for _k, t, i, _c in SECTIONS]
-items = [{'label': r.label, 'label2': r.label2, 'icon': r.icon or 'g_info.png',
-          'props': {'desc': r.desc, 'color': r.color or 'FFFFFFFF', 'kind': r.kind}} for r in rows]
-first = next((i for i, it in enumerate(items) if it['props']['kind'] != 'header'), 0)
-lists = {'100': (sections, c.section), '200': (items, first)}
+
+def make_controller(skin_dir, skin_id, scan=True):
+    prof = tempfile.mkdtemp()
+    fk = FakeKodi(skin_dir, prof, skin_id)
+    for a in ('script.skinvariables', 'script.texturemaker', 'plugin.video.themoviedb.helper',
+              'resource.font.robotocjksc', 'resource.images.weathericons.white', 'resource.images.studios.coloured',
+              'resource.images.arctic.splash'):
+        fk.addons[a] = {'version': '99'}
+    ctx = make_context(fk)
+    from resources.lib.ui.controller import Controller  # noqa: E402
+    if scan:
+        from resources.lib.diagnostics.engine import DiagnosticEngine  # noqa: E402
+        DiagnosticEngine(ctx).run()
+    c = Controller(ctx, None, Host(), ADDON)
+    c.fk = fk
+    return c
+
+
+from resources.lib.ui.controller import SECTIONS  # noqa: E402
 
 
 # ---------------- tiny XML renderer ----------------
@@ -190,9 +184,43 @@ def draw_control(img, el, ox, oy, item=None):
             top += ystep
 
 
-root = ET.parse(os.path.join(ADDON, 'resources/skins/Default/1080i/najd-skinassistant.xml')).getroot()
-canvas = Image.new('RGBA', (1920, 1080), (0, 0, 0, 255))
-for ctl in root.find('controls').findall('control'):
-    draw_control(canvas, ctl, 0, 0)
-canvas.convert('RGB').resize((1280, 720), Image.LANCZOS).save(OUT)
-print('wrote', OUT, len(rows), 'rows')
+def render(c, out, focus=200, select=None, extra_props=None, scale=(1280, 720)):
+    """Draw the window for controller `c`. select: index of the focused content row (default: first row)."""
+    global FOCUS
+    FOCUS = focus
+    rows = c.rows()
+    skin = c.ctx.skin
+    props.clear()
+    props.update({'Najd.Skin': '%s %s  •  Kodi 21' % (skin.name, skin.version), 'Najd.Title': c.view.title,
+                  'Najd.Hint': c.view.hint})
+    props.update(extra_props or {})
+    sections = [{'label': t, 'icon': i, 'props': {}} for _k, t, i, _c in SECTIONS]
+    items = [{'label': r.label, 'label2': r.label2, 'icon': r.icon or 'g_info.png',
+              'props': {'desc': r.desc, 'color': r.color or 'FFFFFFFF', 'kind': r.kind}} for r in rows]
+    first = next((i for i, it in enumerate(items) if it['props']['kind'] != 'header'), 0)
+    sel = first if select is None else select
+    # the list scrolls: show the page that contains the selected row
+    top = max(0, sel - 5)
+    lists['100'] = (sections, c.section)
+    lists['200'] = (items[top:], sel - top)
+    props['Najd.Empty'] = '' if items else 'true'
+    root = ET.parse(os.path.join(ADDON, 'resources/skins/Default/1080i/najd-skinassistant.xml')).getroot()
+    canvas = Image.new('RGBA', (1920, 1080), (0, 0, 0, 255))
+    for ctl in root.find('controls').findall('control'):
+        draw_control(canvas, ctl, 0, 0)
+    canvas.convert('RGB').resize(scale, Image.LANCZOS).save(out)
+    return len(rows)
+
+
+props, lists = {}, {}
+FOCUS = 200
+
+if __name__ == '__main__':
+    SKIN_DIR, SKIN_ID, SECTION, OUT = sys.argv[1:5]
+    focus = int(sys.argv[5]) if len(sys.argv) > 5 else 200
+    c = make_controller(SKIN_DIR, SKIN_ID)
+    c.goto(SECTION.split(':')[0])
+    if SECTION == 'customize:themes':
+        from resources.lib.ui.customize import ThemesView  # noqa: E402
+        c.push(ThemesView(c))
+    print('wrote', OUT, render(c, OUT, focus), 'rows')

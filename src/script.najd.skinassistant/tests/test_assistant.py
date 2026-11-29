@@ -223,6 +223,8 @@ class SkinTest(Base):
         self.assertEqual(sorted(k for k, _v, _t in skin.light_settings()),
                          ['Background.DisableVideo', 'TMDbHelper.EnableBlur', 'Textboxes.DisableAutoscroll'])
         self.assertEqual(skin.menu_title('1101widgets'), 'ودجات: Movies')
+        # skin strings come from the skin's own language file, Kodi's API cannot see them
+        self.assertEqual(self.ctx.kodi.localize('$LOCALIZE[31138] / PVR'), 'أكوا / PVR')
 
     def test_skin_user_changes_folder(self):
         self.fk.skin_strings['SkinVariables.SkinUser'] = 'ali'
@@ -542,7 +544,7 @@ class AppearanceTest(Base):
         o = self.opts()
         cols = o.colour_settings()
         self.assertEqual([c[0] for c in cols], ['focuscolor.name'])
-        self.assertEqual(cols[0][2], [('L31228', 'ff00b8d4'), ('#F4511E', 'fff4511e')])
+        self.assertEqual(cols[0][2], [('#00B8D4', 'ff00b8d4'), ('#F4511E', 'fff4511e')])
         (label, accent, actions), = o.schemes()
         self.assertEqual((label, accent), ('أكوا', 'ff00b8d4'))
         # default branch kept, optional-feature branch and $VAR command dropped

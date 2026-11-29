@@ -610,7 +610,8 @@ class LogView(View):
         out.append(header('تغييرات الإضافة (%d)' % len(entries)))
         for e in entries:
             out.append(Row(e.get('detail') or e.get('action'), when(e.get('time')),
-                           'العملية: %s%s' % (e.get('action'), '\nنسخة احتياطية: %s' % e['backup'] if e.get('backup') else ''),
+                           'العملية: %s%s' % (ACTION_NAMES.get(e.get('action'), e.get('action')),
+                                              '\nنسخة احتياطية: %s' % e['backup'] if e.get('backup') else ''),
                            'g_check.png' if e.get('ok', True) else 'g_info.png', GOOD if e.get('ok', True) else BAD,
                            click=(lambda x=e: self.entry(x)) if e.get('backup') else None))
         return out
@@ -628,6 +629,17 @@ class LogView(View):
         if not m:
             return self.d.ok('', 'النسخة الاحتياطية لهذا التغيير لم تعد موجودة.')
         BackupView(self.c).snapshot_menu(m)
+
+
+ACTION_NAMES = {
+    'menu_edit': 'تعديل قائمة', 'menu_write': 'كتابة قائمة', 'menu_reset': 'إرجاع قائمة للافتراضي',
+    'rebuild_home': 'إعادة توليد الرئيسية', 'rebuild_views': 'توليد طرق العرض', 'enable_addon': 'تفعيل إضافة',
+    'install_addon': 'تثبيت إضافة', 'update_addons': 'تحديث الإضافات', 'kodi_setting': 'إعداد كودي',
+    'kodi_settings': 'إعدادات كودي', 'skin_settings': 'إعدادات السكن', 'ux_undo': 'تراجع عن التخصيص',
+    'look': 'تغيير المظهر', 'look_undo': 'تراجع عن المظهر', 'look_save': 'حفظ مظهر', 'layout_save': 'حفظ تخطيط',
+    'layout_apply': 'تطبيق تخطيط', 'layout_delete': 'حذف تخطيط', 'backup': 'نسخة احتياطية', 'restore': 'استعادة',
+    'reload_skin': 'إعادة تحميل السكن',
+}
 
 
 # ======================================================================== settings

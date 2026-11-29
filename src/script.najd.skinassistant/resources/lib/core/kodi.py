@@ -94,8 +94,13 @@ class Kodi(object):
             return text or ''
 
         def loc(m):
+            n = int(m.group(1))
+            # skin strings (31000-31999) are not reachable from Python: read them from the skin's own .po
+            table = getattr(self, 'skin_strings', None)
+            if table is not None and 31000 <= n < 32000 and table.get(n):
+                return table.get(n)
             try:
-                return xbmc.getLocalizedString(int(m.group(1))) or m.group(0)
+                return xbmc.getLocalizedString(n) or (table.get(n) if table is not None else '') or m.group(0)
             except Exception:
                 return m.group(0)
         text = re.sub(r'\$LOCALIZE\[(\d+)\]', loc, text)

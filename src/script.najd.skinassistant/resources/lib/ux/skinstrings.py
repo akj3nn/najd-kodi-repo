@@ -32,6 +32,8 @@ class SkinStrings(object):
     def get(self, num):
         if num in self.table:
             return self.table[num]
+        if 31000 <= num < 32000:
+            return ''                 # a skin id this skin does not define
         try:
             import xbmc
             return xbmc.getLocalizedString(num) or ''

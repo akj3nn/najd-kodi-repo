@@ -27,7 +27,9 @@ class Context(object):
     def skin(self):
         if self._skin is None:
             from resources.lib.skins.registry import detect
+            from resources.lib.ux.skinstrings import SkinStrings
             self._skin = detect(self.kodi)
+            self.kodi.skin_strings = SkinStrings(self.kodi, self._skin.path)
         return self._skin
 
     def reset_skin(self):
