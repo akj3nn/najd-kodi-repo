@@ -180,6 +180,9 @@ class FakeKodi(object):
             def setProperty(self, k, v):
                 self.props[k] = v
 
+            def setLabel2(self, v):
+                self.label2 = v
+
             def setArt(self, art):
                 self.art.update(art)
 

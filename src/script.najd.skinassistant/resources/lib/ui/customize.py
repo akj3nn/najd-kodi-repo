@@ -29,7 +29,9 @@ class CustomizeView(View):
     def rows(self):
         o = SkinOptions(self.ctx)
         kodi = self.ctx.kodi
-        out = []
+        out = [action('صمم ثيمك — معاينة مباشرة', self.open_studio,
+                      'لوحة على يسار الشاشة والرئيسية الحقيقية على يمينها: غيّر الألوان والخلفيات وشاهد النتيجة فوراً.',
+                      icon='g_eye.png')]
         if self.ctx.skin.supports_menus:
             out += [header('ثيمات وأقسام جاهزة'),
                     action('ثيمات جاهزة للرئيسية (%d)' % len(THEMES), lambda: self.c.push(ThemesView(self.c)),
@@ -106,6 +108,11 @@ class CustomizeView(View):
             out.append(action('التراجع عن كل تغييرات المظهر (%d)' % pending, self.undo,
                               'يعيد كل إعداد غيّرته الإضافة إلى قيمته قبلها.', icon='g_undo.png'))
         return out
+
+    def open_studio(self):
+        """The designer needs the real home screen behind it, so this window closes first."""
+        self.c.after_close = 'studio'
+        self.c.close()
 
     # ---------- helpers ----------
     def pending(self):
@@ -408,8 +415,9 @@ class ThemesView(View):
         for tid, title, desc, ids, accent, style in THEMES:
             ok = [i for i in ids if b.available(i)]
             names = '، '.join(SECTIONS[i][0] for i in ids)
-            out.append(Row(title, '%d أقسام' % len(ok), '%s\nالأقسام: %s\nاللون: %s  •  العرض: %s' % (
-                desc, names, hexlabel(accent), style), 'g_layout.png', 'FF' + accent[2:] if ok else DIM,
+            _c, _k, summary = b.theme_look(tid)
+            out.append(Row(title, '%d أقسام' % len(ok), '%s\nالأقسام: %s  •  العرض: %s\n%s' % (
+                desc, names, style, '  •  '.join(summary)), 'g_layout.png', 'FF' + accent[2:] if ok else DIM,
                 click=(lambda t=tid: self.apply(t)) if ok else None))
         return out
 
@@ -420,7 +428,29 @@ class ThemesView(View):
             eds = b.theme_editors(tid)
         except ValueError as exc:
             return self.d.ok('', str(exc))
+        cmds, kodi_vals, summary = b.theme_look(tid)
         Layouts(self.ctx).save('قبل الثيم «%s» %s' % (title, time.strftime('%H:%M')))
+        Looks(self.ctx).save('قبل الثيم «%s» %s' % (title, time.strftime('%H:%M')))
+        eds = eds + [_LookNote(summary)]
         if self.c.commit_many(eds, 'الثيم «%s»' % title, rebuild=False):
-            LookChanger(self.ctx).run(b.theme_look(tid), 'لون الثيم «%s»' % title)
+            LookChanger(self.ctx).run(cmds, 'مظهر الثيم «%s»' % title)
+            LookChanger(self.ctx).set_kodi(kodi_vals, 'مظهر الثيم «%s»' % title)
             self.c.ask_rebuild()
+
+
+class _LookNote(object):
+    """Shows the theme's look changes in the same confirmation as its menus (saves nothing itself)."""
+
+    class _Ref(object):
+        title = 'المظهر'
+
+    def __init__(self, lines):
+        self.ref = self._Ref()
+        self.lines = lines
+        self.dirty = bool(lines)
+
+    def preview(self):
+        return '[CR]'.join('  - %s' % l for l in self.lines)
+
+    def save(self, reason=None):
+        return None

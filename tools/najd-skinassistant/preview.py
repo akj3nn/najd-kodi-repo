@@ -54,7 +54,11 @@ from resources.lib.ui.controller import SECTIONS  # noqa: E402
 # ---------------- tiny XML renderer ----------------
 def info(text, item=None):
     def rep(m):
-        key = m.group(1).split(',')[0]
+        parts = m.group(1).split(',')
+        if len(parts) == 3:              # $INFO[label,prefix,suffix]
+            v = rep(re.match(r'(.*)', parts[0]))
+            return (parts[1] + v + parts[2]) if v else ''
+        key = parts[0]
         mm = re.match(r'Window\.Property\((.*)\)', key)
         if mm:
             return props.get(mm.group(1), '')
@@ -92,6 +96,11 @@ def cond(c_, item=None):
         return any(cond(x, item) for x in c_.split('|'))
     if c_.startswith('!'):
         return not cond(c_[1:], item)
+    if '+' in c_:
+        return all(cond(x, item) for x in c_.split('+'))
+    m = re.match(r'String\.IsEmpty\((.*)\)$', c_)
+    if m:
+        return not info('$INFO[%s]' % m.group(1), item)
     m = re.match(r'Control\.HasFocus\((\d+)\)', c_)
     if m:
         return int(m.group(1)) == FOCUS
@@ -125,24 +134,23 @@ def draw_control(img, el, ox, oy, item=None):
             draw_control(img, ch, x, y, item)
     elif t == 'image':
         tex = info(el.find('texture').text, item)
-        p = os.path.join(MEDIA, tex)
+        p = SKIN_PATHS(tex) if tex.startswith('special://') else os.path.join(MEDIA, tex)
         if not os.path.isfile(p):
             return
         src = Image.open(p).convert('RGBA')
         cd = el.find('colordiffuse')
-        if src.size[0] <= 96 and tex in ('panel.png', 'pill.png'):
+        if src.size[0] <= 96 and tex in ('panel.png', 'pill.png', 'dot.png'):
             r = min(24, h // 2, w // 2) if tex == 'panel.png' else min(w, h) // 2
             tile = Image.new('RGBA', (w * 2, h * 2), (0, 0, 0, 0))
             ImageDraw.Draw(tile).rounded_rectangle([0, 0, w * 2 - 1, h * 2 - 1], r * 2, fill=(255, 255, 255, 255))
             src = tile.resize((w, h), Image.LANCZOS)
         else:
             src = src.resize((w, h), Image.LANCZOS)
-        if cd is not None:
+        if cd is not None:            # Kodi multiplies the texture by the diffuse colour
             r_, g, b, a = color(info(cd.text, item))
-            tint = Image.new('RGBA', src.size, (r_, g, b, 255))
-            alpha = src.getchannel('A').point(lambda v: v * a // 255)
-            tint.putalpha(alpha)
-            src = tint
+            ch = src.split()
+            src = Image.merge('RGBA', (ch[0].point(lambda v: v * r_ // 255), ch[1].point(lambda v: v * g // 255),
+                                       ch[2].point(lambda v: v * b // 255), ch[3].point(lambda v: v * a // 255)))
         img.alpha_composite(src, (x, y))
     elif t in ('label', 'textbox'):
         text = info(el.find('label').text, item)
@@ -204,15 +212,34 @@ def render(c, out, focus=200, select=None, extra_props=None, scale=(1280, 720)):
     lists['100'] = (sections, c.section)
     lists['200'] = (items[top:], sel - top)
     props['Najd.Empty'] = '' if items else 'true'
-    root = ET.parse(os.path.join(ADDON, 'resources/skins/Default/1080i/najd-skinassistant.xml')).getroot()
-    canvas = Image.new('RGBA', (1920, 1080), (0, 0, 0, 255))
-    for ctl in root.find('controls').findall('control'):
-        draw_control(canvas, ctl, 0, 0)
-    canvas.convert('RGB').resize(scale, Image.LANCZOS).save(out)
+    render_xml('najd-skinassistant.xml', out, scale=scale)
     return len(rows)
 
 
+def render_xml(xml_name, out, under=None, scale=(1280, 720)):
+    """Draw one of the add-on's window files over `under` (a 1920x1080 RGBA image, default black)."""
+    root = ET.parse(os.path.join(ADDON, 'resources/skins/Default/1080i', xml_name)).getroot()
+    canvas = under.copy() if under is not None else Image.new('RGBA', (1920, 1080), (0, 0, 0, 255))
+    for ctl in root.find('controls').findall('control'):
+        draw_control(canvas, ctl, 0, 0)
+    canvas.convert('RGB').resize(scale, Image.LANCZOS).save(out)
+
+
+def render_studio(window, out, select, under, scale=(1280, 720)):
+    """Draw the «صمم ثيمك» panel (a StudioWindow driven by the fake Kodi) over `under`."""
+    global FOCUS
+    FOCUS = 300
+    lis = window.getControl(300).items
+    items = [{'label': li.label, 'label2': li.label2, 'icon': li.art.get('icon', ''), 'props': li.props} for li in lis]
+    top = max(0, select - 6)
+    lists['300'] = (items[top:], select - top)
+    props.clear()
+    props.update(window._props)
+    render_xml('najd-studio.xml', out, under, scale)
+
+
 props, lists = {}, {}
+SKIN_PATHS = lambda p: p          # replaced by the gallery with the fake Kodi's translatePath
 FOCUS = 200
 
 if __name__ == '__main__':

@@ -701,6 +701,7 @@ class Controller(object):
         self.host = host
         self.addon_path = addon_path
         self.section = 0
+        self.after_close = None          # e.g. 'studio': open the theme designer once this window has closed
         self.stacks = {}
         self.log_summary = None
 

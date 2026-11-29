@@ -550,7 +550,7 @@ class AppearanceTest(Base):
         # default branch kept, optional-feature branch and $VAR command dropped
         self.assertEqual(actions, ['Skin.SetString(focuscolor.name,ff00b8d4)',
                                    'Skin.SetString(Background.DialogImage,Green)'])
-        self.assertEqual(o.backgrounds(), [('green blur', 'special://skin/extras/backgrounds/blur/green_blur.jpg')])
+        self.assertEqual(o.backgrounds(), [('أخضر (ضبابي)', 'special://skin/extras/backgrounds/blur/green_blur.jpg')])
         looks = dict((s, v) for s, _t, v in o.kodi_looks())
         self.assertEqual(looks['lookandfeel.skincolors'], [('الافتراضي', 'SKINDEFAULT'), ('Dark Grey', 'Dark Grey')])
         self.assertEqual(len(looks['lookandfeel.font']), 2)
@@ -666,6 +666,103 @@ class SectionsTest(Base):
         widgets = [e for e in eds if e.ref.name == '1101widgets'][0].items
         # only sources that exist: the fixture skin has none of the playlists, so the videodb nodes remain
         self.assertEqual([w['path'] for w in widgets], ['videodb://recentlyaddedmovies/'])
+
+
+# ------------------------------------------------------------------ theme studio
+class StudioTest(Base):
+    def studio(self):
+        from resources.lib.ux.studio import ThemeStudio
+        return ThemeStudio(self.ctx)
+
+    def test_options_come_from_the_skin(self):
+        st = self.studio()
+        keys = [o.key for o in st.options]
+        for k in ('scheme', 'accent', 'background', 'dialog', 'bool:TMDbHelper.EnableBlur', 'bool:Background.DisableVideo',
+                  'widget_style', 'zoom', 'kodi:lookandfeel.skincolors', 'kodi:lookandfeel.font'):
+            self.assertIn(k, keys)
+        # values the skin itself assigns: Green (default branch) and Adaptive (its blur branch)
+        self.assertEqual([v[0] for v in st.option('dialog').values], ['الافتراضي', 'أخضر', 'تلقائي (حسب الصورة)'])
+        self.assertEqual(st.option('widget_style').mode, 'later')
+
+    def test_live_change_then_cancel_restores(self):
+        self.fk.skin_strings['focuscolor.name'] = 'ff0091ea'
+        st = self.studio()
+        acc = st.option('accent')
+        self.assertEqual(acc.payload, 'ff0091ea')                   # starts on the current colour
+        st.step(acc, 1)
+        self.assertNotEqual(self.fk.skin_strings.get('focuscolor.name'), 'ff0091ea')   # applied immediately
+        st.choose(st.option('background'), 1)
+        self.assertEqual(self.fk.skin_strings['Background.Image'], 'special://skin/extras/backgrounds/blur/green_blur.jpg')
+        st.choose(st.option('bool:TMDbHelper.EnableBlur'), 1)
+        self.assertIn('TMDbHelper.EnableBlur', self.fk.skin_bools)
+        self.assertTrue(st.dirty)
+        st.cancel()
+        self.assertEqual(self.fk.skin_strings['focuscolor.name'], 'ff0091ea')
+        self.assertNotIn('Background.Image', self.fk.skin_strings)
+        self.assertNotIn('TMDbHelper.EnableBlur', self.fk.skin_bools)
+        self.assertFalse(st.dirty)
+
+    def test_scheme_updates_other_rows(self):
+        st = self.studio()
+        st.choose(st.option('scheme'), 1)
+        self.assertEqual(self.fk.skin_strings['focuscolor.name'], 'ff00b8d4')
+        self.assertEqual(st.option('accent').payload, 'ff00b8d4')
+        self.assertEqual(st.option('dialog').payload, 'Green')
+
+    def test_deferred_options_wait_for_apply(self):
+        st = self.studio()
+        st.choose(st.option('zoom'), st.option('zoom').values.index(next(v for v in st.option('zoom').values if v[1] == 8)))
+        ws = st.option('widget_style')
+        st.choose(ws, [v[1] for v in ws.values].index('Ranked'))
+        self.assertEqual(self.fk.settings['lookandfeel.skinzoom'], 0)
+        self.assertFalse(os.path.exists(self.user_file('homewidgets')))
+        self.assertEqual(len(st.pending()), 2)
+        res = st.apply()
+        self.assertEqual(self.fk.settings['lookandfeel.skinzoom'], 8)
+        self.assertTrue(res['rebuild'] and res['reload'])
+        self.assertTrue(all(w['widget_style'] == 'Ranked' for w in jload(self.user_file('homewidgets'))))
+        self.assertFalse(st.dirty)
+
+    def test_window_with_remote(self):
+        import xbmcgui
+        from resources.lib.ui import studio as S
+        d = FakeDialogs()
+        w = S.StudioWindow('najd-studio.xml', '', ctx=self.ctx, dialogs=d)
+        w.onInit()
+        lst = w.getControl(S.LIST)
+        self.assertEqual(w.rows[lst.getSelectedPosition()][2].key, 'scheme')     # first row after the header
+        acc = next(i for i, r in enumerate(w.rows) if r[0] == 'option' and r[2].key == 'accent')
+        lst.selectItem(acc)
+        w.onAction(xbmcgui.Action(S.ACTION_LEFT))
+        changed = self.fk.skin_strings.get('focuscolor.name')
+        self.assertTrue(changed)
+        self.assertEqual(w.getProperty('Najd.Changes'), '1')
+        d.answers = [1]                                                           # Back -> cancel and leave
+        w.onAction(xbmcgui.Action(10))
+        self.assertTrue(w.closing)
+        self.assertNotIn('focuscolor.name', self.fk.skin_strings)
+
+    def test_open_studio_shows_home_and_rebuilds_after(self):
+        from resources.lib.ui import studio as S
+
+        class W(S.StudioWindow):
+            def doModal(self):
+                self.onInit()
+                ws = self.studio.option('widget_style')
+                self.studio.choose(ws, 1)
+                self.do_apply()
+
+        class Addon(object):
+            def getAddonInfo(self, k):
+                return ''
+        orig = S.StudioWindow
+        S.StudioWindow = W
+        try:
+            S.open_studio(self.ctx, Addon(), FakeDialogs())
+        finally:
+            S.StudioWindow = orig
+        self.assertEqual(self.fk.builtins[0], 'ActivateWindow(home)')
+        self.assertIn('RunScript(script.skinvariables,action=buildtemplate,force)', self.fk.builtins)
 
 
 # ------------------------------------------------------------------ ui controller
@@ -914,6 +1011,14 @@ class RealSkinTest(unittest.TestCase):
                     eds = b.theme_editors(tid)
                     self.assertTrue(all(e.dirty for e in eds[:1]), (sid, tid))
                     self.assertTrue(all(b.icon(s) for s in b.theme(tid)[3]), (sid, tid))
+                from resources.lib.ux.studio import ThemeStudio
+                before = (set(fk.skin_bools), dict(fk.skin_strings))
+                st = ThemeStudio(ctx)
+                for opt in [o for o in st.options if o.mode == 'live']:
+                    st.step(opt, 1)
+                self.assertTrue(st.session, sid)
+                st.cancel()
+                self.assertEqual((set(fk.skin_bools), dict(fk.skin_strings)), before, sid)
                 c = Controller(ctx, FakeDialogs(), FakeHost(), '')
                 for i in range(len(SECTIONS)):
                     c.section = i

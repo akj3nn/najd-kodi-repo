@@ -138,6 +138,25 @@ THEMES = (
 )
 
 
+# The rest of each theme's look. bg: Home background colour keyword (the skin's blur set); dialog: window
+# background; zoom: interface size (percent); bools: skin options (only applied when the skin has them).
+THEME_LOOK = {
+    'najd': {'bg': 'coal', 'dialog': 'Coal', 'zoom': 0, 'bools': {'TMDbHelper.EnableBlur': False}},
+    'arab': {'bg': 'green', 'dialog': 'Green', 'zoom': 0, 'bools': {}},
+    'asia': {'bg': 'purple', 'dialog': 'Purple', 'zoom': 0, 'bools': {}},
+    'world': {'bg': 'slate', 'dialog': 'Slate', 'zoom': 0, 'bools': {'TMDbHelper.EnableBlur': True}},
+    'series': {'bg': 'purple', 'dialog': 'Purple', 'zoom': 0, 'bools': {}},
+    'cinema': {'bg': ('onyx', 'coal'), 'dialog': ('Onyx', 'Coal'), 'zoom': 0, 'bools': {'TMDbHelper.EnableBlur': True}},
+    'family': {'bg': 'orange', 'dialog': 'Blush', 'zoom': 6,
+               'bools': {'Textboxes.DisableAutoscroll': True, 'TMDbHelper.EnableBlur': False}},
+    'otaku': {'bg': 'blue', 'dialog': 'Blue', 'zoom': 0, 'bools': {}},
+    'offline': {'bg': 'classic', 'dialog': '', 'zoom': 0, 'bools': {'TMDbHelper.EnableBlur': False}},
+    'simple': {'bg': 'slate', 'dialog': 'Slate', 'zoom': 4,
+               'bools': {'TMDbHelper.EnableBlur': False, 'Background.DisableVideo': True,
+                         'Spotlight.EnableSlide': False, 'Labels.Autoscroll': False}},
+}
+
+
 class SectionBuilder(object):
     def __init__(self, ctx):
         self.ctx = ctx
@@ -265,8 +284,40 @@ class SectionBuilder(object):
         return [ed]
 
     def theme_look(self, tid):
-        """Skin commands that give the theme its colour (only for colour settings the skin really has)."""
-        accent = self.theme(tid)[4]
+        """(skin_commands, kodi_settings, summary_lines) that give the theme its whole look, using only what the
+        installed skin really offers: its own colour scheme for the accent when one matches, else the accent
+        colour; the matching Home background and window background; skin options; interface size."""
         from resources.lib.ux.skinoptions import SkinOptions
-        names = [n for n, _t, _p in SkinOptions(self.ctx).colour_settings()]
-        return ['Skin.SetString(focuscolor.name,%s)' % accent] if 'focuscolor.name' in names else []
+        o = SkinOptions(self.ctx)
+        accent = self.theme(tid)[4]
+        look = THEME_LOOK.get(tid, {})
+        cmds, summary = [], []
+        scheme = o.scheme_for_accent(accent)
+        if scheme:
+            cmds += scheme[1]
+            summary.append('ثيم ألوان السكن: %s' % scheme[0])
+        elif any(n == 'focuscolor.name' for n, _t, _p in o.colour_settings()):
+            cmds += o.accent_commands(accent)
+            summary.append('لون التمييز: #%s' % accent[2:].upper())
+        bgs = look.get('bg')
+        bg = next((p for p in (o.background_for(k) for k in (bgs if isinstance(bgs, tuple) else (bgs,))) if p), None)
+        if bg:
+            cmds.append('Skin.SetString(Background.Image,%s)' % bg)
+            summary.append('خلفية الرئيسية: %s' % bg.rsplit('/', 1)[-1].rsplit('.', 1)[0].replace('_', ' '))
+        dialogs = dict((v, l) for l, v in o.dialog_backgrounds())
+        wanted = look.get('dialog')
+        wanted = wanted if isinstance(wanted, tuple) else (wanted,) if wanted is not None else ()
+        v = next((w for w in wanted if w in dialogs), None)
+        if v is not None:
+            cmds.append('Skin.SetString(%s,%s)' % (o.DIALOG_IMAGE, v) if v else 'Skin.Reset(%s)' % o.DIALOG_IMAGE)
+            summary.append('خلفية النوافذ: %s' % dialogs[v])
+        for name, want in look.get('bools', {}).items():
+            if o.has_bool(name):
+                cmds.append('Skin.SetBool(%s)' % name if want else 'Skin.Reset(%s)' % name)
+        if look.get('bools'):
+            summary.append('خيارات السكن: %d' % len([n for n in look['bools'] if o.has_bool(n)]))
+        kodi = {}
+        if look.get('zoom') is not None:
+            kodi['lookandfeel.skinzoom'] = look['zoom']
+            summary.append('حجم الواجهة: %+d%%' % look['zoom'] if look['zoom'] else 'حجم الواجهة: الأصلي')
+        return cmds, kodi, summary

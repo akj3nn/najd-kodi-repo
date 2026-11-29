@@ -33,6 +33,8 @@ COLOUR_TITLES = {
 NAJD_PALETTE = (('ذهبي نجد', 'ffe9b949'), ('أخضر', 'ff5ccb8a'), ('أزرق سماوي', 'ff5a9be0'), ('برتقالي', 'fff08a3c'),
                 ('أحمر', 'ffe5484d'), ('بنفسجي', 'ff8e6cef'), ('وردي', 'ffe91e63'), ('فيروزي', 'ff00bfa5'),
                 ('أبيض', 'ffffffff'), ('رمادي فاتح', 'ffb0bec5'))
+BG_NAMES = {'green': 'أخضر', 'coal': 'فحمي', 'purple': 'بنفسجي', 'pink': 'وردي', 'blue': 'أزرق', 'orange': 'برتقالي',
+            'slate': 'أردوازي', 'classic': 'كلاسيكي', 'onyx': 'أسود'}
 VOLATILE = ('script-', 'skinvariables', 'hash', 'rebuilddatetime', 'lastscene', 'kodiprofile', 'firstrun', 'version')
 
 
@@ -233,8 +235,68 @@ class SkinOptions(object):
             for f in sorted(files):
                 if f.lower().endswith('.jpg'):
                     rel = os.path.relpath(os.path.join(base, f), self.skin.path).replace(os.sep, '/')
-                    out.append((os.path.splitext(f)[0].replace('_', ' '), 'special://skin/' + rel))
+                    name = os.path.splitext(f)[0].replace('_', ' ')
+                    key = name.replace(' blur', '').strip().lower()
+                    if key in BG_NAMES:
+                        name = BG_NAMES[key] + (' (ضبابي)' if name.endswith(' blur') else '')
+                    out.append((name, 'special://skin/' + rel))
         return sorted(out)
+
+    # ------------------------------------------------------------ dialog backgrounds and accent helpers
+    DIALOG_IMAGE = 'Background.DialogImage'
+    DIALOG_NAMES = {'Adaptive': 'تلقائي (حسب الصورة)', 'Blue': 'أزرق', 'Blush': 'وردي فاتح', 'Chalk': 'طباشيري فاتح',
+                    'Coal': 'فحمي', 'Green': 'أخضر', 'Onyx': 'أسود', 'Pink': 'وردي', 'Purple': 'بنفسجي', 'Slate': 'أردوازي'}
+
+    def string_values(self, name):
+        """Literal values the skin itself assigns to a skin string (no variables)."""
+        vals = []
+        for v in re.findall(r'Skin\.SetString\(\s*%s\s*,\s*([^)$]+?)\s*\)' % re.escape(name), self.index):
+            if v not in vals:
+                vals.append(v)
+        return vals
+
+    def dialog_backgrounds(self):
+        """[(label, value)] for the window/dialog background, '' = skin default."""
+        vals = self.string_values(self.DIALOG_IMAGE)
+        if not vals:
+            return []
+        return [('الافتراضي', '')] + [(self.DIALOG_NAMES.get(v, v), v) for v in vals]
+
+    def has_bool(self, name):
+        return self.skin.has_skin_setting(name)
+
+    def accent_commands(self, value):
+        """Set the highlight colour like the skin's own wizard does: a coloured highlight uses dark
+        selected text (RevertSelectedText), the default white highlight does not."""
+        name = 'focuscolor.name'
+        if not value or value.lower() == 'ffffffff':
+            cmds = ['Skin.Reset(%s)' % name]
+            if self.has_bool('RevertSelectedText'):
+                cmds.append('Skin.Reset(RevertSelectedText)')
+            return cmds
+        cmds = ['Skin.SetString(%s,%s)' % (name, value.lower())]
+        if self.has_bool('RevertSelectedText'):
+            cmds.append('Skin.SetBool(RevertSelectedText)')
+        return cmds
+
+    def background_for(self, keyword):
+        """Path of the skin background that best matches a colour keyword (blur set first)."""
+        if not keyword:
+            return None
+        bgs = self.backgrounds()
+        for _l, p in bgs:
+            if p.endswith('/blur/%s_blur.jpg' % keyword):
+                return p
+        for _l, p in bgs:
+            if keyword in p.rsplit('/', 1)[-1].lower():
+                return p
+        return None
+
+    def scheme_for_accent(self, accent):
+        for label, acc, actions in self.schemes():
+            if acc and accent and acc.lower() == accent.lower():
+                return label, actions
+        return None
 
     # ------------------------------------------------------------ kodi-level looks
     def kodi_looks(self):

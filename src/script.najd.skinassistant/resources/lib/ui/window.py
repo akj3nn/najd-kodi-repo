@@ -187,4 +187,8 @@ def open_window(ctx, addon, section=None):
             if s[0] == section:
                 w.c.section = i
     w.doModal()
+    after = w.c.after_close
     del w
+    if after == 'studio':
+        from resources.lib.ui.studio import open_studio
+        open_studio(ctx, addon, Dialogs(addon.getAddonInfo('icon')))

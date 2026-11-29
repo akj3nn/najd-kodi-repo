@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- «صمم ثيمك»: a panel on the left (0-720). The rest of the screen is left empty so the real Kodi home screen
+     shows on the right and every live change is seen immediately. -->
+<window>
+    <defaultcontrol always="true">300</defaultcontrol>
+    <animation type="WindowOpen" reversible="false"><effect type="slide" start="-720,0" end="0,0" time="260" tween="cubic" easing="out"/></animation>
+    <animation type="WindowClose" reversible="false"><effect type="slide" start="0,0" end="-720,0" time="200" tween="cubic" easing="in"/></animation>
+    <controls>
+        <control type="group">
+            <animation effect="slide" start="0,0" end="-760,0" time="250" tween="cubic" condition="String.IsEqual(Window.Property(Najd.Peek),true)">Conditional</animation>
+
+            <!-- panel -->
+            <control type="image"><left>0</left><top>0</top><width>720</width><height>1080</height><texture>bg.jpg</texture><colordiffuse>F2FFFFFF</colordiffuse></control>
+            <control type="image"><left>716</left><top>0</top><width>4</width><height>1080</height><texture>white.png</texture><colordiffuse>88E9B949</colordiffuse></control>
+
+            <!-- header -->
+            <control type="image"><left>604</left><top>34</top><width>84</width><height>84</height><texture>logo.png</texture><aspectratio>keep</aspectratio></control>
+            <control type="label"><left>40</left><top>36</top><width>550</width><height>50</height><font>font45</font><textcolor>FFFFFFFF</textcolor><align>right</align><aligny>center</aligny><label>[B]صمم ثيمك[/B]</label></control>
+            <control type="label"><left>40</left><top>86</top><width>550</width><height>34</height><font>font12</font><textcolor>C8C8D4EA</textcolor><align>right</align><aligny>center</aligny><label>التغيير يظهر مباشرة على يمين الشاشة  •  $INFO[Window.Property(Najd.Skin)]</label></control>
+            <control type="label"><left>40</left><top>132</top><width>648</width><height>34</height><font>font12</font><textcolor>FFE9B949</textcolor><align>right</align><aligny>center</aligny><label>$INFO[Window.Property(Najd.Changes),تغييرات غير محفوظة: ,]</label><visible>!String.IsEqual(Window.Property(Najd.Changes),0) + !String.IsEmpty(Window.Property(Najd.Changes))</visible></control>
+
+            <!-- options -->
+            <control type="list" id="300">
+                <left>24</left><top>176</top><width>672</width><height>704</height>
+                <orientation>vertical</orientation>
+                <scrolltime>120</scrolltime>
+                <itemlayout height="64" width="672" condition="String.IsEqual(ListItem.Property(kind),header)">
+                    <control type="label"><left>10</left><top>16</top><width>650</width><height>48</height><font>font12</font><textcolor>FFE9B949</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label></control>
+                    <control type="image"><left>10</left><top>62</top><width>650</width><height>2</height><texture>white.png</texture><colordiffuse>33E9B949</colordiffuse></control>
+                </itemlayout>
+                <focusedlayout height="64" width="672" condition="String.IsEqual(ListItem.Property(kind),header)">
+                    <control type="label"><left>10</left><top>16</top><width>650</width><height>48</height><font>font12</font><textcolor>FFE9B949</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label></control>
+                </focusedlayout>
+                <itemlayout height="80" width="672">
+                    <control type="image"><left>0</left><top>4</top><width>672</width><height>72</height><texture border="24">panel.png</texture><colordiffuse>14FFFFFF</colordiffuse></control>
+                    <control type="label"><left>300</left><top>0</top><width>356</width><height>80</height><font>font13</font><textcolor>F0FFFFFF</textcolor><align>right</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
+                    <control type="image"><left>18</left><top>24</top><width>32</width><height>32</height><texture>dot.png</texture><colordiffuse>$INFO[ListItem.Property(swatch)]</colordiffuse><visible>!String.IsEmpty(ListItem.Property(swatch))</visible></control>
+                    <control type="image"><left>14</left><top>14</top><width>92</width><height>52</height><texture border="8">$INFO[ListItem.Property(thumb)]</texture><visible>!String.IsEmpty(ListItem.Property(thumb))</visible></control>
+                    <control type="label"><left>60</left><top>0</top><width>236</width><height>80</height><font>font12</font><textcolor>C8C8D4EA</textcolor><align>left</align><aligny>center</aligny><label>$INFO[ListItem.Label2]</label><visible>String.IsEmpty(ListItem.Property(thumb))</visible></control>
+                    <control type="label"><left>116</left><top>0</top><width>180</width><height>80</height><font>font12</font><textcolor>C8C8D4EA</textcolor><align>left</align><aligny>center</aligny><label>$INFO[ListItem.Label2]</label><visible>!String.IsEmpty(ListItem.Property(thumb))</visible></control>
+                    <control type="image"><left>652</left><top>30</top><width>12</width><height>20</height><texture>dot.png</texture><colordiffuse>FFE9B949</colordiffuse><visible>String.IsEqual(ListItem.Property(pending),true)</visible></control>
+                </itemlayout>
+                <focusedlayout height="80" width="672">
+                    <control type="image"><left>0</left><top>4</top><width>672</width><height>72</height><texture border="24">panel.png</texture><colordiffuse>FFE9B949</colordiffuse><visible>Control.HasFocus(300)</visible></control>
+                    <control type="image"><left>0</left><top>4</top><width>672</width><height>72</height><texture border="24">panel.png</texture><colordiffuse>2EFFFFFF</colordiffuse><visible>!Control.HasFocus(300)</visible></control>
+                    <control type="label"><left>300</left><top>0</top><width>356</width><height>80</height><font>font13</font><textcolor>FF0E1726</textcolor><align>right</align><aligny>center</aligny><label>[B]$INFO[ListItem.Label][/B]</label></control>
+                    <control type="image"><left>18</left><top>24</top><width>32</width><height>32</height><texture>dot.png</texture><colordiffuse>$INFO[ListItem.Property(swatch)]</colordiffuse><visible>!String.IsEmpty(ListItem.Property(swatch))</visible></control>
+                    <control type="image"><left>14</left><top>14</top><width>92</width><height>52</height><texture border="8">$INFO[ListItem.Property(thumb)]</texture><visible>!String.IsEmpty(ListItem.Property(thumb))</visible></control>
+                    <control type="label"><left>60</left><top>0</top><width>236</width><height>80</height><font>font12</font><textcolor>FF0E1726</textcolor><align>left</align><aligny>center</aligny><label>[B]‹  $INFO[ListItem.Label2]  ›[/B]</label><visible>String.IsEmpty(ListItem.Property(thumb)) + String.IsEqual(ListItem.Property(kind),option)</visible></control>
+                    <control type="label"><left>116</left><top>0</top><width>180</width><height>80</height><font>font12</font><textcolor>FF0E1726</textcolor><align>left</align><aligny>center</aligny><label>[B]‹ $INFO[ListItem.Label2] ›[/B]</label><visible>!String.IsEmpty(ListItem.Property(thumb))</visible></control>
+                </focusedlayout>
+            </control>
+
+            <!-- details -->
+            <control type="image"><left>24</left><top>896</top><width>672</width><height>150</height><texture border="24">panel.png</texture><colordiffuse>17FFFFFF</colordiffuse></control>
+            <control type="textbox">
+                <left>48</left><top>910</top><width>624</width><height>124</height>
+                <font>font12</font><textcolor>E6FFFFFF</textcolor><align>right</align>
+                <label>$INFO[Container(300).ListItem.Property(desc)]</label>
+            </control>
+        </control>
+
+        <!-- shown while the panel is hidden -->
+        <control type="label">
+            <left>40</left><top>1010</top><width>700</width><height>40</height><font>font12</font><textcolor>DDFFFFFF</textcolor><align>left</align>
+            <label>صمم ثيمك مخفية — اضغط رجوع لإظهارها</label>
+            <visible>String.IsEqual(Window.Property(Najd.Peek),true)</visible>
+        </control>
+    </controls>
+</window>

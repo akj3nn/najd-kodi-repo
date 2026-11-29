@@ -122,3 +122,90 @@ shot('17-settings', 'settings', select=0)
 shot('18-busy', 'widgets', select=4, props={'Najd.Busy': 'true', 'Najd.BusyText': 'جارٍ اختبار الودجات…',
                                              'Najd.Progress': '7 / 31  كوري: مسلسلات الأكثر شهرة'})
 print(json.dumps(sorted(os.listdir(OUT)), ensure_ascii=False))
+
+# ---------- «صمم ثيمك» over an illustrated home screen ----------
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+from resources.lib.ui import studio as ST  # noqa: E402
+
+PV.SKIN_PATHS = fk.translate
+FONT = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 30)
+SMALL = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 24)
+
+
+def mock_home():
+    """Stand-in for the real Kodi home behind the panel: the skin's chosen background and a focus frame in
+    the chosen accent colour (in Kodi the real Arctic Fuse home is visible here)."""
+    bg = fk.skin_strings.get('Background.Image') or 'special://skin/extras/backgrounds/blur/purple_blur.jpg'
+    img = Image.open(fk.translate(bg)).convert('RGBA').resize((1920, 1080))
+    acc = fk.skin_strings.get('focuscolor.name') or 'ffffffff'
+    rgb = tuple(int(acc[i:i + 2], 16) for i in (2, 4, 6))
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    d.text((1860, 70), 'الرئيسية', font=FONT, fill=(255, 255, 255, 255), anchor='ra', direction='rtl')
+    for r, (y, h, w, n) in enumerate(((190, 300, 200, 5), (600, 210, 330, 3))):
+        x = 1860
+        for k in range(n):
+            box = [x - w, y, x, y + h]
+            d.rounded_rectangle(box, 14, fill=(255, 255, 255, 46))
+            if r == 0 and k == 0:
+                d.rounded_rectangle([box[0] - 6, box[1] - 6, box[2] + 6, box[3] + 6], 18, outline=rgb + (255,), width=7)
+            x -= w + 24
+    d.text((1860, 1030), 'رسم توضيحي — في كودي تظهر رئيسيتك الحقيقية هنا وتتغير مباشرة', font=SMALL,
+           fill=(255, 255, 255, 170), anchor='ra', direction='rtl')
+    img.alpha_composite(layer)
+    return img
+
+
+class NoDialogs(object):
+    def notify(self, *a, **k):
+        pass
+
+
+def studio_shot(name, prepare=None, key=None):
+    w = ST.StudioWindow('najd-studio.xml', '', ctx=ctx, dialogs=NoDialogs())
+    w.onInit()
+    if prepare:
+        prepare(w.studio)
+        w.refresh()
+    sel = next(i for i, r in enumerate(w.rows) if r[0] == 'option' and r[2].key == key) if key else \
+        w.getControl(300).getSelectedPosition()
+    path = os.path.join(OUT, name + '.png')
+    PV.render_studio(w, path, sel, mock_home())
+    print('wrote', path)
+    return w
+
+
+# start from the skin defaults so the designer's changes are visible
+for k in ('focuscolor.name', 'Background.Image', 'Background.DialogImage'):
+    fk.skin_strings.pop(k, None)
+studio_shot('19-studio', key='scheme')
+
+
+def aqua(st):
+    opt = st.option('scheme')
+    st.choose(opt, next(i for i, v in enumerate(opt.values) if v[2] == 'FF00B8D4'))
+
+
+studio_shot('20-studio-scheme', aqua, key='scheme')
+
+
+def gold(st):
+    acc = st.option('accent')
+    st.choose(acc, next(i for i, v in enumerate(acc.values) if v[1] == 'ffe9b949'))
+    bg = st.option('background')
+    st.choose(bg, next(i for i, v in enumerate(bg.values) if v[1].endswith('coal_blur.jpg')))
+    dlg = st.option('dialog')
+    st.choose(dlg, next(i for i, v in enumerate(dlg.values) if v[1] == 'Coal'))
+
+
+studio_shot('21-studio-colour', gold, key='accent')
+
+
+def later(st):
+    ws = st.option('widget_style')
+    st.choose(ws, next(i for i, v in enumerate(ws.values) if v[1] == 'Landscape'))
+    z = st.option('zoom')
+    st.choose(z, next(i for i, v in enumerate(z.values) if v[1] == 6))
+
+
+studio_shot('22-studio-later', later, key='widget_style')

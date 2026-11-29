@@ -6,6 +6,7 @@
                                                           widgets, shortcuts, customize, backup, log, settings)
     RunScript(script.najd.skinassistant,quickscan)        quick scan in the background, notify the result
     RunScript(script.najd.skinassistant,rebuild)          regenerate the home screen
+    RunScript(script.najd.skinassistant,studio)           «صمم ثيمك»: live theme designer over the home screen
 """
 import sys
 
@@ -47,6 +48,10 @@ def main():
         except Exception as exc:
             xbmcgui.Dialog().notification('مساعد سكن نجد', str(exc), xbmcgui.NOTIFICATION_ERROR, 5000)
         return
+    if 'studio' in args:
+        from resources.lib.ui.dialogs import Dialogs
+        from resources.lib.ui.studio import open_studio
+        return open_studio(ctx, addon, Dialogs(addon.getAddonInfo('icon')))
     from resources.lib.ui.window import open_window
     open_window(ctx, addon, args.get('section') if isinstance(args.get('section'), str) else None)
 
