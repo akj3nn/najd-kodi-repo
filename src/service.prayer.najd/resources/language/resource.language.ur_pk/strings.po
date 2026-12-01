@@ -1,0 +1,900 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ur-pk\n"
+
+msgctxt "#32001"
+msgid "Location & calculation"
+msgstr "مقام اور حساب"
+
+msgctxt "#32002"
+msgid "Minute adjustments"
+msgstr "منٹوں میں تبدیلی"
+
+msgctxt "#32003"
+msgid "Adhan & alerts"
+msgstr "اذان اور اطلاعات"
+
+msgctxt "#32004"
+msgid "Display"
+msgstr "ڈسپلے"
+
+msgctxt "#32005"
+msgid "City name"
+msgstr "شہر کا نام"
+
+msgctxt "#32006"
+msgid "Latitude"
+msgstr "عرض البلد"
+
+msgctxt "#32007"
+msgid "Longitude"
+msgstr "طول البلد"
+
+msgctxt "#32008"
+msgid "UTC offset (hours)"
+msgstr "UTC سے فرق (گھنٹے)"
+
+msgctxt "#32009"
+msgid "Calculation method"
+msgstr "حساب کا طریقہ"
+
+msgctxt "#32010"
+msgid "Asr calculation"
+msgstr "عصر کا حساب"
+
+msgctxt "#32011"
+msgid "Isha minutes after Maghrib (Umm al-Qura; 120 in Ramadan)"
+msgstr "مغرب کے بعد عشاء کے منٹ (ام القریٰ؛ رمضان میں 120)"
+
+msgctxt "#32012"
+msgid "Umm al-Qura"
+msgstr "ام القریٰ"
+
+msgctxt "#32013"
+msgid "Muslim World League"
+msgstr "رابطہ عالم اسلامی"
+
+msgctxt "#32014"
+msgid "Egyptian"
+msgstr "مصری"
+
+msgctxt "#32015"
+msgid "Karachi"
+msgstr "کراچی"
+
+msgctxt "#32016"
+msgid "North America (ISNA)"
+msgstr "شمالی امریکہ (ISNA)"
+
+msgctxt "#32017"
+msgid "Standard (shadow 1)"
+msgstr "عام (سایہ 1)"
+
+msgctxt "#32018"
+msgid "Hanafi (shadow 2)"
+msgstr "حنفی (سایہ 2)"
+
+msgctxt "#32019"
+msgid "Fajr"
+msgstr "فجر"
+
+msgctxt "#32020"
+msgid "Sunrise"
+msgstr "طلوعِ آفتاب"
+
+msgctxt "#32021"
+msgid "Dhuhr"
+msgstr "ظہر"
+
+msgctxt "#32022"
+msgid "Asr"
+msgstr "عصر"
+
+msgctxt "#32023"
+msgid "Maghrib"
+msgstr "مغرب"
+
+msgctxt "#32024"
+msgid "Isha"
+msgstr "عشاء"
+
+msgctxt "#32025"
+msgid "Enable prayer alerts"
+msgstr "نماز کی اطلاعات فعال کریں"
+
+msgctxt "#32026"
+msgid "Reminder before prayer, in minutes (0 = off)"
+msgstr "نماز سے پہلے یاد دہانی، منٹوں میں (0 = بند)"
+
+msgctxt "#32027"
+msgid "Alert type"
+msgstr "اطلاع کی قسم"
+
+msgctxt "#32028"
+msgid "Full adhan"
+msgstr "مکمل اذان"
+
+msgctxt "#32029"
+msgid "Alert only"
+msgstr "صرف اطلاع"
+
+msgctxt "#32030"
+msgid "As set below"
+msgstr "ترتیبات کے مطابق"
+
+msgctxt "#32031"
+msgid "Custom adhan file (optional; built-in 20-second adhan by default)"
+msgstr "اپنی اذان کی فائل (اختیاری؛ پہلے سے 20 سیکنڈ کی اذان)"
+
+msgctxt "#32032"
+msgid "Fajr adhan file (optional)"
+msgstr "فجر کی اذان کی فائل (اختیاری)"
+
+msgctxt "#32033"
+msgid "Dhuhr adhan file (optional)"
+msgstr "ظہر کی اذان کی فائل (اختیاری)"
+
+msgctxt "#32034"
+msgid "Asr adhan file (optional)"
+msgstr "عصر کی اذان کی فائل (اختیاری)"
+
+msgctxt "#32035"
+msgid "Maghrib adhan file (optional)"
+msgstr "مغرب کی اذان کی فائل (اختیاری)"
+
+msgctxt "#32036"
+msgid "Isha adhan file (optional)"
+msgstr "عشاء کی اذان کی فائل (اختیاری)"
+
+msgctxt "#32037"
+msgid "Allow the adhan to play during a video"
+msgstr "ویڈیو کے دوران اذان چلنے دیں"
+
+msgctxt "#32038"
+msgid "Pause the video when prayer time comes"
+msgstr "نماز کا وقت آنے پر ویڈیو روک دیں"
+
+msgctxt "#32039"
+msgid "Show the next prayer next to Kodi's clock (if the skin supports it)"
+msgstr "کوڈی کی گھڑی کے ساتھ اگلی نماز دکھائیں (اگر اسکن سپورٹ کرے)"
+
+msgctxt "#32040"
+msgid "Show the prayer notification at the bottom during a video"
+msgstr "ویڈیو کے دوران نیچے نماز کی اطلاع دکھائیں"
+
+msgctxt "#32041"
+msgid "City"
+msgstr "شہر"
+
+msgctxt "#32042"
+msgid "Hijri date adjustment (± days)"
+msgstr "ہجری تاریخ میں تبدیلی (± دن)"
+
+msgctxt "#32043"
+msgid "Show a popup at adhan time"
+msgstr "اذان کے وقت پاپ اپ دکھائیں"
+
+msgctxt "#32044"
+msgid "Popup duration (seconds)"
+msgstr "پاپ اپ کا دورانیہ (سیکنڈ)"
+
+msgctxt "#32045"
+msgid "When adhan time comes during a film"
+msgstr "فلم کے دوران اذان کا وقت آنے پر"
+
+msgctxt "#32046"
+msgid "Alert only (the film keeps playing)"
+msgstr "صرف اطلاع (فلم چلتی رہے)"
+
+msgctxt "#32047"
+msgid "Just pause the film"
+msgstr "صرف فلم روک دیں"
+
+msgctxt "#32048"
+msgid "Pause the film, play the adhan, then resume"
+msgstr "فلم روکیں، اذان چلائیں، پھر جاری کریں"
+
+msgctxt "#32049"
+msgid "Ask me every time"
+msgstr "ہر بار پوچھیں"
+
+msgctxt "#32050"
+msgid "Show the next-prayer counter over the film with the player bar"
+msgstr "پلیئر بار کے ساتھ فلم پر اگلی نماز کا کاؤنٹر دکھائیں"
+
+msgctxt "#32051"
+msgid "Show the next prayer at the top of the home screen next to the clock"
+msgstr "ہوم اسکرین کے اوپر گھڑی کے ساتھ اگلی نماز دکھائیں"
+
+msgctxt "#32052"
+msgid "Counter style over the film"
+msgstr "فلم پر کاؤنٹر کا انداز"
+
+msgctxt "#32053"
+msgid "Countdown: Fajr in 08:40:15"
+msgstr "کاؤنٹ ڈاؤن: فجر میں باقی 08:40:15"
+
+msgctxt "#32054"
+msgid "Prayer time: Fajr prayer at 04:55 AM • adhan in 8 hours 40 minutes"
+msgstr "نماز کا وقت: نمازِ فجر 04:55 AM • اذان 8 گھنٹے 40 منٹ میں"
+
+msgctxt "#32055"
+msgid "Short: Fajr 04:55 AM • in 08:40"
+msgstr "مختصر: فجر 04:55 AM • 08:40 میں"
+
+msgctxt "#32056"
+msgid "Time only: Fajr prayer 04:55 AM"
+msgstr "صرف وقت: نمازِ فجر 04:55 AM"
+
+msgctxt "#32057"
+msgid "Alternating: prayer time, then the counter, every 6 seconds"
+msgstr "باری باری: نماز کا وقت پھر کاؤنٹر، ہر 6 سیکنڈ"
+
+msgctxt "#32064"
+msgid "Screensaver"
+msgstr "اسکرین سیور"
+
+msgctxt "#32065"
+msgid "What shows in the middle of the screen"
+msgstr "اسکرین کے بیچ میں کیا دکھے"
+
+msgctxt "#32066"
+msgid "Clock and next prayer"
+msgstr "گھڑی اور اگلی نماز"
+
+msgctxt "#32067"
+msgid "Next prayer with the counter"
+msgstr "کاؤنٹر کے ساتھ اگلی نماز"
+
+msgctxt "#32068"
+msgid "Clock only"
+msgstr "صرف گھڑی"
+
+msgctxt "#32069"
+msgid "Sun and moon moving with the time"
+msgstr "وقت کے ساتھ چلتے سورج اور چاند"
+
+msgctxt "#32070"
+msgid "Screensaver brightness"
+msgstr "اسکرین سیور کی چمک"
+
+msgctxt "#32075"
+msgid "Make Najd Prayer Times Kodi's screensaver"
+msgstr "نجد اوقاتِ نماز کو کوڈی کا اسکرین سیور بنائیں"
+
+msgctxt "#32076"
+msgid "Try the screensaver now"
+msgstr "اسکرین سیور ابھی آزمائیں"
+
+msgctxt "#32077"
+msgid "Set the brightness with a preview"
+msgstr "پیش نظارہ کے ساتھ چمک مقرر کریں"
+
+msgctxt "#32078"
+msgid "Date on the screensaver"
+msgstr "اسکرین سیور پر تاریخ"
+
+msgctxt "#32079"
+msgid "Hijri only"
+msgstr "صرف ہجری"
+
+msgctxt "#32080"
+msgid "Hijri with Gregorian below"
+msgstr "ہجری اور نیچے عیسوی"
+
+msgctxt "#32081"
+msgid "Gregorian only"
+msgstr "صرف عیسوی"
+
+msgctxt "#32082"
+msgid "Hijri and Gregorian on one line"
+msgstr "ہجری اور عیسوی ایک سطر میں"
+
+msgctxt "#32083"
+msgid "No date"
+msgstr "تاریخ نہیں"
+
+msgctxt "#32084"
+msgid "Show the city name"
+msgstr "شہر کا نام دکھائیں"
+
+msgctxt "#32090"
+msgid "Custom (manual coordinates)"
+msgstr "اپنی مرضی (دستی کوآرڈینیٹس)"
+
+msgctxt "#32091"
+msgid "Language"
+msgstr "زبان"
+
+msgctxt "#32092"
+msgid "Automatic (Kodi's language)"
+msgstr "خودکار (کوڈی کی زبان)"
+
+msgctxt "#32093"
+msgid "العربية"
+msgstr ""
+
+msgctxt "#32094"
+msgid "English"
+msgstr ""
+
+msgctxt "#32095"
+msgid "اردو"
+msgstr ""
+
+msgctxt "#32096"
+msgid "فارسی"
+msgstr ""
+
+msgctxt "#32097"
+msgid "Türkçe"
+msgstr ""
+
+msgctxt "#32098"
+msgid "Bahasa Indonesia"
+msgstr ""
+
+msgctxt "#32099"
+msgid "Bahasa Melayu"
+msgstr ""
+
+msgctxt "#32100"
+msgid "Français"
+msgstr ""
+
+msgctxt "#32101"
+msgid "中文"
+msgstr ""
+
+msgctxt "#33000"
+msgid "Riyadh"
+msgstr "الرياض"
+
+msgctxt "#33001"
+msgid "Makkah"
+msgstr "مكة المكرمة"
+
+msgctxt "#33002"
+msgid "Madinah"
+msgstr "المدينة المنورة"
+
+msgctxt "#33003"
+msgid "Jeddah"
+msgstr "جدة"
+
+msgctxt "#33004"
+msgid "Dammam"
+msgstr "الدمام"
+
+msgctxt "#33005"
+msgid "Khobar"
+msgstr "الخبر"
+
+msgctxt "#33006"
+msgid "Dhahran"
+msgstr "الظهران"
+
+msgctxt "#33007"
+msgid "Al-Ahsa (Hofuf)"
+msgstr "الأحساء (الهفوف)"
+
+msgctxt "#33008"
+msgid "Qatif"
+msgstr "القطيف"
+
+msgctxt "#33009"
+msgid "Jubail"
+msgstr "الجبيل"
+
+msgctxt "#33010"
+msgid "Taif"
+msgstr "الطائف"
+
+msgctxt "#33011"
+msgid "Buraydah"
+msgstr "بريدة"
+
+msgctxt "#33012"
+msgid "Unaizah"
+msgstr "عنيزة"
+
+msgctxt "#33013"
+msgid "Ar Rass"
+msgstr "الرس"
+
+msgctxt "#33014"
+msgid "Hail"
+msgstr "حائل"
+
+msgctxt "#33015"
+msgid "Tabuk"
+msgstr "تبوك"
+
+msgctxt "#33016"
+msgid "Abha"
+msgstr "أبها"
+
+msgctxt "#33017"
+msgid "Khamis Mushait"
+msgstr "خميس مشيط"
+
+msgctxt "#33018"
+msgid "Najran"
+msgstr "نجران"
+
+msgctxt "#33019"
+msgid "Jazan"
+msgstr "جازان"
+
+msgctxt "#33020"
+msgid "Al Baha"
+msgstr "الباحة"
+
+msgctxt "#33021"
+msgid "Al Qunfudhah"
+msgstr "القنفذة"
+
+msgctxt "#33022"
+msgid "Yanbu"
+msgstr "ينبع"
+
+msgctxt "#33023"
+msgid "Arar"
+msgstr "عرعر"
+
+msgctxt "#33024"
+msgid "Sakaka"
+msgstr "سكاكا"
+
+msgctxt "#33025"
+msgid "Al Kharj"
+msgstr "الخرج"
+
+msgctxt "#33026"
+msgid "Al Majma'ah"
+msgstr "المجمعة"
+
+msgctxt "#33027"
+msgid "Az Zulfi"
+msgstr "الزلفي"
+
+msgctxt "#33028"
+msgid "Shaqra"
+msgstr "شقراء"
+
+msgctxt "#33029"
+msgid "Ad Dawadmi"
+msgstr "الدوادمي"
+
+msgctxt "#33030"
+msgid "Jalajil"
+msgstr "جلاجل"
+
+msgctxt "#33031"
+msgid "Kuwait City"
+msgstr "الكويت"
+
+msgctxt "#33032"
+msgid "Doha"
+msgstr "الدوحة"
+
+msgctxt "#33033"
+msgid "Manama"
+msgstr "المنامة"
+
+msgctxt "#33034"
+msgid "Muharraq"
+msgstr "المحرق"
+
+msgctxt "#33035"
+msgid "Dubai"
+msgstr "دبي"
+
+msgctxt "#33036"
+msgid "Abu Dhabi"
+msgstr "أبوظبي"
+
+msgctxt "#33037"
+msgid "Sharjah"
+msgstr "الشارقة"
+
+msgctxt "#33038"
+msgid "Al Ain"
+msgstr "العين"
+
+msgctxt "#33039"
+msgid "Ajman"
+msgstr "عجمان"
+
+msgctxt "#33040"
+msgid "Ras Al Khaimah"
+msgstr "رأس الخيمة"
+
+msgctxt "#33041"
+msgid "Muscat"
+msgstr "مسقط"
+
+msgctxt "#33042"
+msgid "Salalah"
+msgstr "صلالة"
+
+msgctxt "#33043"
+msgid "Sohar"
+msgstr "صحار"
+
+msgctxt "#33044"
+msgid "Sanaa"
+msgstr "صنعاء"
+
+msgctxt "#33045"
+msgid "Aden"
+msgstr "عدن"
+
+msgctxt "#33046"
+msgid "Taiz"
+msgstr "تعز"
+
+msgctxt "#33047"
+msgid "Hodeidah"
+msgstr "الحديدة"
+
+msgctxt "#33048"
+msgid "Baghdad"
+msgstr "بغداد"
+
+msgctxt "#33049"
+msgid "Basra"
+msgstr "البصرة"
+
+msgctxt "#33050"
+msgid "Mosul"
+msgstr "الموصل"
+
+msgctxt "#33051"
+msgid "Erbil"
+msgstr "أربيل"
+
+msgctxt "#33052"
+msgid "Najaf"
+msgstr "النجف"
+
+msgctxt "#33053"
+msgid "Karbala"
+msgstr "كربلاء"
+
+msgctxt "#33054"
+msgid "Amman"
+msgstr "عمّان"
+
+msgctxt "#33055"
+msgid "Zarqa"
+msgstr "الزرقاء"
+
+msgctxt "#33056"
+msgid "Irbid"
+msgstr "إربد"
+
+msgctxt "#33057"
+msgid "Jerusalem (Al-Quds)"
+msgstr "القدس"
+
+msgctxt "#33058"
+msgid "Gaza"
+msgstr "غزة"
+
+msgctxt "#33059"
+msgid "Ramallah"
+msgstr "رام الله"
+
+msgctxt "#33060"
+msgid "Nablus"
+msgstr "نابلس"
+
+msgctxt "#33061"
+msgid "Hebron"
+msgstr "الخليل"
+
+msgctxt "#33062"
+msgid "Beirut"
+msgstr "بيروت"
+
+msgctxt "#33063"
+msgid "Tripoli (Lebanon)"
+msgstr "طرابلس (لبنان)"
+
+msgctxt "#33064"
+msgid "Sidon"
+msgstr "صيدا"
+
+msgctxt "#33065"
+msgid "Damascus"
+msgstr "دمشق"
+
+msgctxt "#33066"
+msgid "Aleppo"
+msgstr "حلب"
+
+msgctxt "#33067"
+msgid "Homs"
+msgstr "حمص"
+
+msgctxt "#33068"
+msgid "Latakia"
+msgstr "اللاذقية"
+
+msgctxt "#33069"
+msgid "Cairo"
+msgstr "القاهرة"
+
+msgctxt "#33070"
+msgid "Alexandria"
+msgstr "الإسكندرية"
+
+msgctxt "#33071"
+msgid "Giza"
+msgstr "الجيزة"
+
+msgctxt "#33072"
+msgid "Mansoura"
+msgstr "المنصورة"
+
+msgctxt "#33073"
+msgid "Tanta"
+msgstr "طنطا"
+
+msgctxt "#33074"
+msgid "Port Said"
+msgstr "بورسعيد"
+
+msgctxt "#33075"
+msgid "Luxor"
+msgstr "الأقصر"
+
+msgctxt "#33076"
+msgid "Aswan"
+msgstr "أسوان"
+
+msgctxt "#33077"
+msgid "Khartoum"
+msgstr "الخرطوم"
+
+msgctxt "#33078"
+msgid "Omdurman"
+msgstr "أم درمان"
+
+msgctxt "#33079"
+msgid "Port Sudan"
+msgstr "بورتسودان"
+
+msgctxt "#33080"
+msgid "Tripoli (Libya)"
+msgstr "طرابلس (ليبيا)"
+
+msgctxt "#33081"
+msgid "Benghazi"
+msgstr "بنغازي"
+
+msgctxt "#33082"
+msgid "Misrata"
+msgstr "مصراتة"
+
+msgctxt "#33083"
+msgid "Tunis"
+msgstr "تونس"
+
+msgctxt "#33084"
+msgid "Sfax"
+msgstr "صفاقس"
+
+msgctxt "#33085"
+msgid "Sousse"
+msgstr "سوسة"
+
+msgctxt "#33086"
+msgid "Algiers"
+msgstr "الجزائر"
+
+msgctxt "#33087"
+msgid "Oran"
+msgstr "وهران"
+
+msgctxt "#33088"
+msgid "Constantine"
+msgstr "قسنطينة"
+
+msgctxt "#33089"
+msgid "Annaba"
+msgstr "عنابة"
+
+msgctxt "#33090"
+msgid "Rabat"
+msgstr "الرباط"
+
+msgctxt "#33091"
+msgid "Casablanca"
+msgstr "الدار البيضاء"
+
+msgctxt "#33092"
+msgid "Marrakesh"
+msgstr "مراكش"
+
+msgctxt "#33093"
+msgid "Fez"
+msgstr "فاس"
+
+msgctxt "#33094"
+msgid "Tangier"
+msgstr "طنجة"
+
+msgctxt "#33095"
+msgid "Agadir"
+msgstr "أكادير"
+
+msgctxt "#33096"
+msgid "Nouakchott"
+msgstr "نواكشوط"
+
+msgctxt "#33097"
+msgid "Mogadishu"
+msgstr "مقديشو"
+
+msgctxt "#33098"
+msgid "Hargeisa"
+msgstr "هرجيسا"
+
+msgctxt "#33099"
+msgid "Djibouti"
+msgstr "جيبوتي"
+
+msgctxt "#33100"
+msgid "Moroni"
+msgstr "موروني"
+
+msgctxt "#33102"
+msgid "Karachi"
+msgstr "كراتشي"
+
+msgctxt "#33103"
+msgid "Lahore"
+msgstr "لاهور"
+
+msgctxt "#33104"
+msgid "Islamabad"
+msgstr "إسلام آباد"
+
+msgctxt "#33105"
+msgid "Faisalabad"
+msgstr "فيصل آباد"
+
+msgctxt "#33106"
+msgid "Peshawar"
+msgstr "بيشاور"
+
+msgctxt "#33107"
+msgid "Quetta"
+msgstr "كويتا"
+
+msgctxt "#33108"
+msgid "Tehran"
+msgstr "طهران"
+
+msgctxt "#33109"
+msgid "Mashhad"
+msgstr "مشهد"
+
+msgctxt "#33110"
+msgid "Isfahan"
+msgstr "أصفهان"
+
+msgctxt "#33111"
+msgid "Shiraz"
+msgstr "شيراز"
+
+msgctxt "#33112"
+msgid "Tabriz"
+msgstr "تبريز"
+
+msgctxt "#33113"
+msgid "Istanbul"
+msgstr "إسطنبول"
+
+msgctxt "#33114"
+msgid "Ankara"
+msgstr "أنقرة"
+
+msgctxt "#33115"
+msgid "Izmir"
+msgstr "إزمير"
+
+msgctxt "#33116"
+msgid "Bursa"
+msgstr "بورصة"
+
+msgctxt "#33117"
+msgid "Konya"
+msgstr "قونية"
+
+msgctxt "#33118"
+msgid "Jakarta"
+msgstr "جاكرتا"
+
+msgctxt "#33119"
+msgid "Surabaya"
+msgstr "سورابايا"
+
+msgctxt "#33120"
+msgid "Bandung"
+msgstr "باندونغ"
+
+msgctxt "#33121"
+msgid "Yogyakarta"
+msgstr "يوغياكارتا"
+
+msgctxt "#33122"
+msgid "Medan"
+msgstr "ميدان"
+
+msgctxt "#33123"
+msgid "Makassar"
+msgstr "مكاسر"
+
+msgctxt "#33124"
+msgid "Kuala Lumpur"
+msgstr "كوالالمبور"
+
+msgctxt "#33125"
+msgid "Johor Bahru"
+msgstr "جوهور بهرو"
+
+msgctxt "#33126"
+msgid "George Town (Penang)"
+msgstr "جورج تاون"
+
+msgctxt "#33127"
+msgid "Kota Bharu"
+msgstr "كوتا بهارو"
+
+msgctxt "#33128"
+msgid "Kota Kinabalu"
+msgstr "كوتا كينابالو"
+
+msgctxt "#33129"
+msgid "Paris"
+msgstr "باريس"
+
+msgctxt "#33130"
+msgid "Marseille"
+msgstr "مرسيليا"
+
+msgctxt "#33131"
+msgid "Lyon"
+msgstr "ليون"
+
+msgctxt "#33132"
+msgid "London"
+msgstr "لندن"
+
+msgctxt "#33133"
+msgid "Beijing"
+msgstr "بكين"
+
+msgctxt "#33134"
+msgid "Shanghai"
+msgstr "شنغهاي"
+
+msgctxt "#33135"
+msgid "Guangzhou"
+msgstr "قوانغتشو"
+
+msgctxt "#33136"
+msgid "Lanzhou"
+msgstr "لانتشو"
+
+msgctxt "#33137"
+msgid "Xining"
+msgstr "شينينغ"
+
+msgctxt "#33138"
+msgid "Urumqi"
+msgstr "أورومتشي"

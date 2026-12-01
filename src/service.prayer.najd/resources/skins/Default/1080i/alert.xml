@@ -49,7 +49,7 @@
         <texturenofocus border="32">modern/pill_line.png</texturenofocus>
         <font>font13</font><align>center</align><aligny>center</aligny>
         <textcolor>FFFFFFFF</textcolor><focusedcolor>FF0B1026</focusedcolor>
-        <label>حسناً</label>
+        <label>OK</label>
       </control>
     </control>
   </controls>

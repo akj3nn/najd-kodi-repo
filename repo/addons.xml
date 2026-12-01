@@ -34,7 +34,7 @@
   </extension>
 </addon>
 
-<addon id="service.prayer.najd" name="مواقيت نجد للصلاة" version="1.4.5" provider-name="Najd Prayer">
+<addon id="service.prayer.najd" name="مواقيت نجد للصلاة - Najd Prayer Times" version="1.5.0" provider-name="Najd Prayer">
   <requires><import addon="xbmc.python" version="3.0.1"/></requires>
   <extension point="xbmc.service" library="service.py"/>
   <extension point="xbmc.python.script" library="default.py"><provides>executable</provides></extension>
@@ -42,9 +42,17 @@
   <extension point="xbmc.ui.screensaver" library="screensaver.py"/>
   <extension point="xbmc.addon.metadata">
     <summary lang="ar_SA">مواقيت الصلاة والأذان والتنبيهات</summary>
-    <summary lang="en_GB">مواقيت الصلاة والأذان والتنبيهات</summary>
-    <description lang="ar_SA">إضافة لحساب مواقيت الصلاة داخل كودي بدون إنترنت، مع لوحة مواقيت، وأذان مدمج، وتنبيه وقت الصلاة، وعدّاد للصلاة القادمة فوق الفيلم.</description>
-    <description lang="en_GB">إضافة لحساب مواقيت الصلاة داخل كودي بدون إنترنت، مع لوحة مواقيت، وأذان مدمج، وتنبيه وقت الصلاة، وعدّاد للصلاة القادمة فوق الفيلم.</description>
+    <summary lang="en_GB">Prayer times, adhan and alerts</summary>
+    <summary lang="ur_PK">نماز کے اوقات، اذان اور اطلاعات</summary>
+    <summary lang="fa_IR">اوقات نماز، اذان و هشدارها</summary>
+    <summary lang="tr_TR">Namaz vakitleri, ezan ve uyarılar</summary>
+    <summary lang="id_ID">Jadwal salat, azan, dan pengingat</summary>
+    <summary lang="ms_MY">Waktu solat, azan dan peringatan</summary>
+    <summary lang="fr_FR">Horaires de prière, adhan et alertes</summary>
+    <summary lang="zh_CN">礼拜时间、宣礼与提醒</summary>
+    <description lang="ar_SA">إضافة لحساب مواقيت الصلاة داخل كودي بدون إنترنت، مع لوحة مواقيت، وأذان مدمج، وتنبيه وقت الصلاة، وعدّاد للصلاة القادمة فوق الفيلم، وشاشة توقف بشمس وقمر يتحركان مع الوقت. متوفرة بالعربية والإنجليزية والأردية والفارسية والتركية والإندونيسية والملايوية والفرنسية والصينية.</description>
+    <description lang="en_GB">Offline prayer times for Kodi: a prayer board, built-in adhan, alerts during films, a countdown over the player bar, a next-prayer badge on the home screen, and a screensaver with a moving sun and moon. Available in Arabic, English, Urdu, Persian, Turkish, Indonesian, Malay, French and Chinese.</description>
+    <news>1.5.0: تسع لغات (العربية، English، اردو، فارسی، Türkçe، Indonesia، Melayu، Français، 中文) واختيار اللغة من الإعدادات، وتخطيط من اليسار لليمين للغات اللاتينية والصينية، ومدن جديدة.</news>
     <platform>all</platform><license>MIT</license><assets><icon>icon.png</icon></assets>
   </extension>
 </addon>

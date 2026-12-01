@@ -11,18 +11,17 @@ METHODS = {
     'Karachi': {'fajr': 18.0, 'isha': 18.0},
     'ISNA': {'fajr': 15.0, 'isha': 15.0},
 }
-NAMES = {'fajr':'الفجر','sunrise':'الشروق','dhuhr':'الظهر','asr':'العصر','maghrib':'المغرب','isha':'العشاء'}
+NAMES = {'fajr': 'Fajr', 'sunrise': 'Sunrise', 'dhuhr': 'Dhuhr', 'asr': 'Asr', 'maghrib': 'Maghrib', 'isha': 'Isha'}
 
 
 def name_of(key, when=None):
-    """Prayer name for display: on Friday the Dhuhr prayer is «الجمعة».
+    """Prayer name in the viewer's language; on Friday the Dhuhr prayer is Jumu'ah.
     when: the prayer's date or datetime (default: today)."""
-    if key == 'dhuhr':
-        import datetime as _dt
-        day = when or _dt.date.today()
-        if day.weekday() == 4:
-            return 'الجمعة'
-    return NAMES.get(key, key)
+    import datetime as _dt
+    from resources.lib.core import i18n
+    if key not in i18n.T:
+        return key
+    return i18n.prayer_name(key, when or _dt.date.today())
 
 def _julian_day(y, m, d):
     if m <= 2: y -= 1; m += 12

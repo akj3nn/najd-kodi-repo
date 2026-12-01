@@ -12,11 +12,10 @@ import xbmc
 import xbmcaddon
 import xbmcgui
 
-from resources.lib.core import cities
+from resources.lib.core import cities, i18n
 from resources.lib.core.prayer_engine import name_of, as_datetime
-from resources.lib.gui.osd_countdown import remaining_words
 from resources.lib.gui.window import (day_times, next_prayer, _period, _h12, _chars, _greg_to_hijri,
-                                      _WEEKDAYS, _HIJRI_MONTHS, _GREG_MONTHS, _s)
+                                      _s, nm_key, dialog_xml)
 
 GLOW_ID, SUN_ID, MOON_ID, SHOOT_ID, BLOCK_ID, DIM_ID, LEVEL_BAR = 19, 20, 21, 30, 100, 900, 901
 SYNODIC = 29.530588853
@@ -66,6 +65,7 @@ class SaverWindow(xbmcgui.WindowXMLDialog):
         except ValueError:
             self.level = 100
         self.setProperty('NajdSaver.Adjust', 'true' if self.adjust else '')
+        self.setProperty('NajdSaver.Hint', i18n.tr('brightness_hint'))
         self._shoot_visible(False)
         self._apply_level()
         self._sun = _s(a, 'ss_sun', 'true') == 'true'
@@ -87,7 +87,7 @@ class SaverWindow(xbmcgui.WindowXMLDialog):
             self._apply_level()
         elif aid in OK_KEYS:
             self.addon.setSetting('ss_level', str(self.level))
-            xbmcgui.Dialog().notification('مواقيت نجد', 'حُفظ سطوع شاشة التوقف: %d%%' % self.level,
+            xbmcgui.Dialog().notification(i18n.tr('app'), i18n.tr('brightness_saved', n=self.level),
                                           self.addon.getAddonInfo('icon'), 2500)
             self.stop()
         elif aid in BACK_KEYS:
@@ -101,6 +101,7 @@ class SaverWindow(xbmcgui.WindowXMLDialog):
         """Brightness = a black veil over everything: 100% shows the screen as it is."""
         alpha = int(round((100 - self.level) * 255 / 100.0))
         self.setProperty('NajdSaver.Level', str(self.level))
+        self.setProperty('NajdSaver.LevelText', i18n.tr('brightness', n=self.level))
         try:
             self.getControl(DIM_ID).setColorDiffuse('%02X000000' % alpha)
             self.getControl(LEVEL_BAR).setWidth(max(1, int(LEVEL_BAR_W * self.level / 100.0)))
@@ -154,10 +155,10 @@ class SaverWindow(xbmcgui.WindowXMLDialog):
             hadj = 0
         hd_ = now.date() + timedelta(days=hadj)
         hy, hm, hd = _greg_to_hijri(hd_.year, hd_.month, hd_.day)
-        city = cities.name_of(_s(a, 'city', '0'), _s(a, 'city_name', 'الرياض'))
-        day = _WEEKDAYS[now.weekday()]
-        hijri = '%d %s %d هـ' % (hd, _HIJRI_MONTHS[(hm - 1) % 12], hy)
-        greg = '%d %s %d م' % (now.day, _GREG_MONTHS[now.month - 1], now.year)
+        city = cities.name_of(_s(a, 'city', '0'), _s(a, 'city_name', ''))
+        day = i18n.weekday(now.weekday())
+        hijri = i18n.hijri_date(hy, hm, hd)
+        greg = i18n.greg_date(now)
         mode = _s(a, 'ss_date', '1')
         lines = {'0': [day + '  ' + hijri],
                  '1': [day + '  ' + hijri, greg],
@@ -176,12 +177,12 @@ class SaverWindow(xbmcgui.WindowXMLDialog):
         if key and dt:
             name = name_of(key, dt)
             friday_noon = key == 'dhuhr' and dt.weekday() == 4
-            self.setProperty('NajdSaver.NextKey', 'jumuah' if friday_noon else key)
-            t, ap = _h12(dt)
-            words = remaining_words(int((dt - now).total_seconds()))
-            self.setProperty('NajdSaver.NextLine', 'صلاة %s %s %s  •  %s' % (
-                name, t, ap, ('بعد ' + words) if words else 'بعد أقل من دقيقة'))
-            self.setProperty('NajdSaver.Lead', 'يُرفع أذان %s %s %s بعد' % (name, t, ap))
+            self.setProperty('NajdSaver.NextKey', nm_key('jumuah' if friday_noon else key))
+            at = i18n.time_str(dt)
+            words = i18n.duration(int((dt - now).total_seconds()))
+            when = i18n.tr('in_dur', dur=words) if words else i18n.tr('in_soon')
+            self.setProperty('NajdSaver.NextLine', i18n.tr('time_only', name=name, time=at) + '  •  ' + when)
+            self.setProperty('NajdSaver.Lead', i18n.tr('adhan_in', name='%s %s' % (name, at)))
 
         if force or now.timestamp() - self._drift_at >= 60:
             self._drift_at = now.timestamp()
@@ -283,7 +284,8 @@ class SaverWindow(xbmcgui.WindowXMLDialog):
 def run(adjust=False):
     addon = xbmcaddon.Addon('service.prayer.najd')
     path = addon.getAddonInfo('path')
-    win = SaverWindow('saver.xml', path, 'Default', '1080i', addon=addon, adjust=adjust)
+    i18n.refresh()
+    win = SaverWindow(dialog_xml('saver.xml'), path, 'Default', '1080i', addon=addon, adjust=adjust)
     watch = None if adjust else _Watch(win.stop)
     win.doModal()
     del watch

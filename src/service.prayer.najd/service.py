@@ -21,6 +21,11 @@ class _Monitor(xbmc.Monitor):
 
     def onSettingsChanged(self):
         self.changed = True
+        try:
+            from resources.lib.core import i18n
+            i18n.refresh()
+        except Exception:
+            pass
 
 
 def main():

@@ -62,7 +62,8 @@ def dismiss(win):
 
 def show_alert(addon_path, lead, prayer, time_str, city, seconds=20, image_key=None):
     subtitle = time_str if not city else ('%s  •  %s' % (time_str, city))
-    lines = {101: lead, 102: prayer, 103: subtitle}
+    from resources.lib.core import i18n
+    lines = {101: lead, 102: prayer, 103: subtitle, 8001: i18n.tr('ok')}
     try:
         win = _AlertWindow('alert.xml', addon_path, 'Default')
     except Exception as exc:

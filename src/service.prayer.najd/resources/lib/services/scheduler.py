@@ -3,7 +3,7 @@ import os
 import threading
 from datetime import datetime, timedelta
 from resources.lib.core.prayer_engine import calculate, NAMES, as_datetime, name_of
-from resources.lib.core import cities
+from resources.lib.core import cities, i18n
 from resources.lib.storage.database import Database
 
 class Scheduler(object):
@@ -18,7 +18,7 @@ class Scheduler(object):
         return cities.resolve(self._s('city','0'), self._s('latitude','24.7136'),
                               self._s('longitude','46.6753'), self._s('utc_offset','3'))
     def _city_name(self):
-        return cities.name_of(self._s('city','0'), self._s('city_name','الرياض'))
+        return cities.name_of(self._s('city','0'), self._s('city_name',''))
     def _times(self, day):
         methods=['UmmAlQura','MWL','Egypt','Karachi','ISNA']; schools=['standard','hanafi']
         mi=int(self._s('calculation_method','0') or 0); si=int(self._s('asr_school','0') or 0)
@@ -186,9 +186,8 @@ class Scheduler(object):
     def _ask_at_adhan(self, title):
         """Video is already paused. Returns 'adhan', 'resume' or 'stay'."""
         try:
-            args=('حان الآن وقت صلاة %s' % title,
-                  'تم إيقاف الفيلم مؤقتاً.\nهل تريد تشغيل الأذان ثم إكمال الفيلم من نفس المكان؟',
-                  'إبقاء الفيلم متوقفاً', 'متابعة الفيلم', 'تشغيل الأذان', 600000)
+            args=(i18n.tr('time_for_prayer', name=title), i18n.tr('paused_msg'),
+                  i18n.tr('keep_paused'), i18n.tr('resume'), i18n.tr('play_adhan'), 600000)
             yes_btn=getattr(self.xbmcgui,'DLG_YESNO_YES_BTN',None)
             try:
                 r=self.xbmcgui.Dialog().yesnocustom(*args, defaultbutton=yes_btn) if yes_btn is not None \
@@ -211,18 +210,20 @@ class Scheduler(object):
         if playing and action in (self.ADHAN_RESUME, self.ASK) and not can_play:
             action=self.PAUSE_ONLY  # nothing to play -> just pause
         asking=playing and not pre and action==self.ASK
-        message=('باقي %s دقيقة على صلاة %s' % (self._s('reminder_minutes','0'),title)) if pre else ('حان الآن وقت '+title)
+        message=i18n.tr('reminder', n=self._s('reminder_minutes','0'), name=title) if pre else i18n.tr('time_for', name=title)
         # The ask dialog replaces the notification + popup (no clutter over the film).
         if not asking:
             if self._s('notify_on_screen','true') == 'true' or not playing:
-                self.xbmcgui.Dialog().notification('مواقيت نجد للصلاة', message, self.xbmcgui.NOTIFICATION_INFO, 7000)
+                self.xbmcgui.Dialog().notification(i18n.tr('app'), message, self.xbmcgui.NOTIFICATION_INFO, 7000)
             if self._s('popup_alert','true') == 'true' and self.addon_path and (not playing or self._s('notify_on_screen','true') == 'true'):
                 try:
                     from resources.lib.gui.alert import show_alert
-                    lead=('تذكير — بعد %s دقيقة' % self._s('reminder_minutes','0')) if pre else 'حان الآن وقت صلاة'
+                    lead=i18n.tr('lead_reminder', n=self._s('reminder_minutes','0')) if pre else i18n.tr('lead_now')
                     secs=int(self._s('popup_seconds','20') or 20)
+                    from resources.lib.gui.window import nm_key
+                    friday=key=='dhuhr' and datetime.now().weekday()==4
                     show_alert(self.addon_path, lead, title, self._adhan_time_str(key), self._city_name(), secs,
-                               'jumuah' if title == 'الجمعة' else key)
+                               nm_key('jumuah' if friday else key))
                 except Exception as exc:
                     self.xbmc.log('[NajdPrayer] popup error: %s' % exc,self.xbmc.LOGERROR)
         if pre: return

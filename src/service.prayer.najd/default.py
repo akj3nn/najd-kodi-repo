@@ -10,6 +10,7 @@ import xbmcgui
 import xbmcplugin
 
 from resources.lib.core.prayer_engine import NAMES, name_of
+from resources.lib.core import cities, i18n
 from resources.lib.gui.window import day_times, next_prayer, ORDER
 
 ADDON = xbmcaddon.Addon()
@@ -22,8 +23,20 @@ def _s(k, d=''):
     return v if v not in (None, '') else d
 
 
+def ask_language_once():
+    """First visit with "automatic" language and a Kodi language we don't have: ask which one."""
+    if i18n.chosen(ADDON) or i18n.kodi_lang() or _s('lang_asked') == 'true':
+        return
+    ADDON.setSetting('lang_asked', 'true')
+    i = xbmcgui.Dialog().select('Language  •  اللغة  •  语言', i18n.picker_labels())
+    if i >= 0:
+        ADDON.setSetting('ui_lang', str(i + 1))
+    i18n.refresh()
+
+
 def open_ui():
-    # Try the rich RTL dialog; fall back to a plain list if the skin engine refuses.
+    ask_language_once()
+    # Try the rich dialog; fall back to a plain list if the skin engine refuses.
     try:
         from resources.lib.gui.window import open_dialog
         open_dialog(ADDON, ADDON_PATH)
@@ -38,11 +51,12 @@ def _text_dashboard():
     key, dt, _d = next_prayer(ADDON, now)
     if key and dt:
         mins = max(0, int((dt - now).total_seconds() // 60))
-        nextline = 'الصلاة القادمة: %s  —  متبقٍ %02d:%02d' % (name_of(key, dt), mins // 60, mins % 60)
+        nextline = i18n.tr('next_left', name=name_of(key, dt), hm='%02d:%02d' % (mins // 60, mins % 60))
     else:
-        nextline = 'تعذّر تحديد الصلاة القادمة؛ راجع الإعدادات.'
+        nextline = i18n.tr('no_next')
     body = nextline + '\n\n' + '  |  '.join('%s %s' % (name_of(k, now), data.get(k) or '--:--') for k in ORDER)
-    xbmcgui.Dialog().textviewer('مواقيت نجد للصلاة  |  %s' % _s('city_name', 'الرياض'), body)
+    city = cities.name_of(_s('city', '0'), _s('city_name', ''))
+    xbmcgui.Dialog().textviewer('%s  |  %s' % (i18n.tr('app'), city), body)
 
 
 def plugin_widget():
@@ -52,7 +66,8 @@ def plugin_widget():
     key, dt, _d = next_prayer(ADDON, now)
     if key and dt:
         mins = max(0, int((dt - now).total_seconds() // 60))
-        li = xbmcgui.ListItem(label='القادمة: %s  |  %02d:%02d' % (name_of(key, dt), mins // 60, mins % 60))
+        li = xbmcgui.ListItem(label='%s: %s  |  %02d:%02d' % (i18n.tr('next_prayer'), name_of(key, dt),
+                                                              mins // 60, mins % 60))
         li.setProperty('prayer_name', name_of(key, dt))
         li.setArt({'icon': ADDON_PATH + '/icon.png'})
         items.append((sys.argv[0] + '?action=open', li, False))
@@ -73,7 +88,7 @@ def screensaver_action(what):
         res = xbmc.executeJSONRPC(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'Settings.SetSettingValue',
                                               'params': {'setting': 'screensaver.mode', 'value': 'service.prayer.najd'}}))
         ok = '"result":true' in res.replace(' ', '')
-        xbmcgui.Dialog().notification('مواقيت نجد', 'أصبحت شاشة التوقف «مواقيت نجد»' if ok else 'تعذّر تغيير شاشة التوقف',
+        xbmcgui.Dialog().notification(i18n.tr('app'), i18n.tr('saver_set') if ok else i18n.tr('saver_set_fail'),
                                       ADDON.getAddonInfo('icon'), 4000)
     elif what in ('preview_screensaver', 'adjust_screensaver'):
         from resources.lib.gui.saver import run

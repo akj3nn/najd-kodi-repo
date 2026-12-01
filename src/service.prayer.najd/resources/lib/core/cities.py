@@ -137,18 +137,99 @@ CITIES = [
     ('موروني', -11.7042, 43.2402, 3.0),
 ]
 
-CUSTOM_INDEX = len(CITIES)  # the "مخصص" option sits right after the presets
+CUSTOM_INDEX = len(CITIES)  # the "custom" option sits right after the first presets (101)
+
+EN_NAMES = [
+    'Riyadh', 'Makkah', 'Madinah', 'Jeddah', 'Dammam', 'Khobar',
+    'Dhahran', 'Al-Ahsa (Hofuf)', 'Qatif', 'Jubail', 'Taif', 'Buraydah',
+    'Unaizah', 'Ar Rass', 'Hail', 'Tabuk', 'Abha', 'Khamis Mushait',
+    'Najran', 'Jazan', 'Al Baha', 'Al Qunfudhah', 'Yanbu', 'Arar',
+    'Sakaka', 'Al Kharj', "Al Majma'ah", 'Az Zulfi', 'Shaqra', 'Ad Dawadmi',
+    'Jalajil', 'Kuwait City', 'Doha', 'Manama', 'Muharraq', 'Dubai',
+    'Abu Dhabi', 'Sharjah', 'Al Ain', 'Ajman', 'Ras Al Khaimah', 'Muscat',
+    'Salalah', 'Sohar', 'Sanaa', 'Aden', 'Taiz', 'Hodeidah',
+    'Baghdad', 'Basra', 'Mosul', 'Erbil', 'Najaf', 'Karbala',
+    'Amman', 'Zarqa', 'Irbid', 'Jerusalem (Al-Quds)', 'Gaza', 'Ramallah',
+    'Nablus', 'Hebron', 'Beirut', 'Tripoli (Lebanon)', 'Sidon', 'Damascus',
+    'Aleppo', 'Homs', 'Latakia', 'Cairo', 'Alexandria', 'Giza',
+    'Mansoura', 'Tanta', 'Port Said', 'Luxor', 'Aswan', 'Khartoum',
+    'Omdurman', 'Port Sudan', 'Tripoli (Libya)', 'Benghazi', 'Misrata', 'Tunis',
+    'Sfax', 'Sousse', 'Algiers', 'Oran', 'Constantine', 'Annaba',
+    'Rabat', 'Casablanca', 'Marrakesh', 'Fez', 'Tangier', 'Agadir',
+    'Nouakchott', 'Mogadishu', 'Hargeisa', 'Djibouti', 'Moroni',
+]
+
+# Added with the languages (1.5.0). They come after the custom slot so the
+# indexes saved by older versions keep pointing at the same places.
+EXTRA = [
+    ('كراتشي', 'Karachi', 24.8607, 67.0011, 5.0),
+    ('لاهور', 'Lahore', 31.5204, 74.3587, 5.0),
+    ('إسلام آباد', 'Islamabad', 33.6844, 73.0479, 5.0),
+    ('فيصل آباد', 'Faisalabad', 31.4504, 73.135, 5.0),
+    ('بيشاور', 'Peshawar', 34.0151, 71.5249, 5.0),
+    ('كويتا', 'Quetta', 30.1798, 66.975, 5.0),
+    ('طهران', 'Tehran', 35.6892, 51.389, 3.5),
+    ('مشهد', 'Mashhad', 36.2605, 59.6168, 3.5),
+    ('أصفهان', 'Isfahan', 32.6546, 51.668, 3.5),
+    ('شيراز', 'Shiraz', 29.5918, 52.5837, 3.5),
+    ('تبريز', 'Tabriz', 38.0962, 46.2738, 3.5),
+    ('إسطنبول', 'Istanbul', 41.0082, 28.9784, 3.0),
+    ('أنقرة', 'Ankara', 39.9334, 32.8597, 3.0),
+    ('إزمير', 'Izmir', 38.4237, 27.1428, 3.0),
+    ('بورصة', 'Bursa', 40.1885, 29.061, 3.0),
+    ('قونية', 'Konya', 37.8746, 32.4932, 3.0),
+    ('جاكرتا', 'Jakarta', -6.2088, 106.8456, 7.0),
+    ('سورابايا', 'Surabaya', -7.2575, 112.7521, 7.0),
+    ('باندونغ', 'Bandung', -6.9175, 107.6191, 7.0),
+    ('يوغياكارتا', 'Yogyakarta', -7.7956, 110.3695, 7.0),
+    ('ميدان', 'Medan', 3.5952, 98.6722, 7.0),
+    ('مكاسر', 'Makassar', -5.1477, 119.4327, 8.0),
+    ('كوالالمبور', 'Kuala Lumpur', 3.139, 101.6869, 8.0),
+    ('جوهور بهرو', 'Johor Bahru', 1.4927, 103.7414, 8.0),
+    ('جورج تاون', 'George Town (Penang)', 5.4141, 100.3288, 8.0),
+    ('كوتا بهارو', 'Kota Bharu', 6.1254, 102.2381, 8.0),
+    ('كوتا كينابالو', 'Kota Kinabalu', 5.9804, 116.0735, 8.0),
+    ('باريس', 'Paris', 48.8566, 2.3522, 1.0),
+    ('مرسيليا', 'Marseille', 43.2965, 5.3698, 1.0),
+    ('ليون', 'Lyon', 45.764, 4.8357, 1.0),
+    ('لندن', 'London', 51.5074, -0.1278, 0.0),
+    ('بكين', 'Beijing', 39.9042, 116.4074, 8.0),
+    ('شنغهاي', 'Shanghai', 31.2304, 121.4737, 8.0),
+    ('قوانغتشو', 'Guangzhou', 23.1291, 113.2644, 8.0),
+    ('لانتشو', 'Lanzhou', 36.0611, 103.8343, 8.0),
+    ('شينينغ', 'Xining', 36.6171, 101.7782, 8.0),
+    ('أورومتشي', 'Urumqi', 43.8256, 87.6168, 8.0),
+]
 
 
-def resolve(city_index, manual_lat, manual_lon, manual_utc):
-    """Return (lat, lon, utc). Use the preset unless 'custom' is selected."""
+
+def _entry(city_index):
+    """(arabic, english, lat, lon, utc) for a preset index, or None for custom."""
     try:
         i = int(city_index)
     except (TypeError, ValueError):
         i = 0
     if 0 <= i < len(CITIES):
-        _n, la, lo, tz = CITIES[i]
-        return la, lo, tz
+        ar, la, lo, tz = CITIES[i]
+        return ar, EN_NAMES[i], la, lo, tz
+    j = i - CUSTOM_INDEX - 1
+    if 0 <= j < len(EXTRA):
+        return EXTRA[j]
+    return None
+
+
+def all_presets():
+    """[(index, arabic, english)] in the order shown in the settings."""
+    out = [(i, CITIES[i][0], EN_NAMES[i]) for i in range(len(CITIES))]
+    out += [(CUSTOM_INDEX + 1 + j, e[0], e[1]) for j, e in enumerate(EXTRA)]
+    return out
+
+
+def resolve(city_index, manual_lat, manual_lon, manual_utc):
+    """Return (lat, lon, utc). Use the preset unless 'custom' is selected."""
+    e = _entry(city_index)
+    if e:
+        return e[2], e[3], e[4]
 
     def _f(v, d):
         try:
@@ -158,11 +239,11 @@ def resolve(city_index, manual_lat, manual_lon, manual_utc):
     return _f(manual_lat, 24.7136), _f(manual_lon, 46.6753), _f(manual_utc, 3.0)
 
 
-def name_of(city_index, manual_name):
-    try:
-        i = int(city_index)
-    except (TypeError, ValueError):
-        i = 0
-    if 0 <= i < len(CITIES):
-        return CITIES[i][0]
-    return manual_name or 'مدينتي'
+def name_of(city_index, manual_name, code=None):
+    """City name in the viewer's language (Arabic script for ar/ur/fa, Latin for the rest)."""
+    from resources.lib.core import i18n
+    code = code or i18n.lang()
+    e = _entry(city_index)
+    if e:
+        return e[0] if code in i18n.RTL else e[1]
+    return manual_name or i18n.tr('my_city', code)

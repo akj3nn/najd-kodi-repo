@@ -21,6 +21,7 @@ import xbmcaddon
 import xbmcgui
 
 from resources.lib.core.prayer_engine import NAMES, name_of
+from resources.lib.core import i18n
 
 PROP = 'NajdPrayer.OsdCountdown'
 # One property and one pill per look, so switching the look in the settings simply
@@ -36,30 +37,14 @@ ALTERNATE_SECONDS = 6
 BOX_H, TOP = 58, 46  # in 1920x1080 units
 
 
-def _count(n, one, two, few, many):
-    """Arabic counted noun after «بعد»: ساعة / ساعتين / 3 ساعات / 11 ساعة."""
-    if n == 1:
-        return one
-    if n == 2:
-        return two
-    if 3 <= n <= 10:
-        return '%d %s' % (n, few)
-    return '%d %s' % (n, many)
-
-
 def remaining_words(total):
-    """Seconds -> «8 ساعات و40 دقيقة» (whole minutes, like the countdown shows)."""
-    h, m = divmod(max(0, int(total)) // 60, 60)
-    parts = []
-    if h:
-        parts.append(_count(h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة'))
-    if m:
-        parts.append(_count(m, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة'))
-    return ' و'.join(parts)
+    """Seconds -> "8 hours 40 minutes" in the viewer's language (whole minutes)."""
+    return i18n.duration(total)
 
 
 def time_12h(dt):
-    return '%s %s' % (dt.strftime('%I:%M'), 'ص' if dt.hour < 12 else 'م')
+    """Prayer time as the viewer reads it (12-hour with AM/PM, or 24-hour)."""
+    return i18n.time_str(dt)
 
 
 def look_text(look, key, dt, total):
@@ -71,16 +56,18 @@ def look_text(look, key, dt, total):
     h, rem = divmod(total, 3600)
     m, s = divmod(rem, 60)
     if look == SHORT:
-        return '%s %s  •  بعد %02d:%02d' % (name, time_12h(dt), h, m)
+        return i18n.tr('short', name=name, time=time_12h(dt), hm='%02d:%02d' % (h, m))
     if look == TIME_ONLY:
-        return 'صلاة %s %s' % (name, time_12h(dt))
-    return 'باقي على %s  %02d:%02d:%02d' % (name, h, m, s)
+        return i18n.tr('time_only', name=name, time=time_12h(dt))
+    return i18n.tr('countdown', name=name, hms='%02d:%02d:%02d' % (h, m, s))
 
 
 def full_text(key, dt, total):
     words = remaining_words(total)
-    when = ('يحين الأذان بعد %s' % words) if words else 'يحين الأذان بعد أقل من دقيقة'
-    return 'وقت صلاة %s %s  •  %s' % (name_of(key, dt), time_12h(dt), when)
+    when = i18n.tr('adhan_after', dur=words) if words else i18n.tr('adhan_soon')
+    return i18n.tr('full', name=name_of(key, dt), time=time_12h(dt), when=when)
+
+
 # (window id, skin xml file, extra visibility condition)
 # 12901 = player bar (VideoOSD): drawn inside it, above its top fade.
 # 12005 = full-screen video window: covers the seek bar / pause / info cases when
@@ -342,7 +329,7 @@ class HomeBadge(object):
         total = max(0, int((dt - datetime.now()).total_seconds()))
         h, rem = divmod(total, 3600)
         m, s = divmod(rem, 60)
-        text = '%s بعد %02d:%02d:%02d' % (name_of(key, dt), h, m, s)
+        text = i18n.tr('badge', name=name_of(key, dt), hms='%02d:%02d:%02d' % (h, m, s))
         if text != self._last:
             home.setProperty(HOME_PROP, text)
             self._last = text

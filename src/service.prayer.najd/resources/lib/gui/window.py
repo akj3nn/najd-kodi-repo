@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Arabic RTL prayer BOARD with a live one-second countdown.
+"""Prayer BOARD with a live one-second countdown, in the viewer's language
+(right-to-left layout for Arabic, Urdu and Persian; a mirrored layout for the rest).
 
 The window renders as a full mosque-style board. Text comes from window
 properties; a background loop refreshes the countdown every second while the
@@ -11,7 +12,7 @@ from datetime import datetime, timedelta
 import xbmcgui
 
 from resources.lib.core.prayer_engine import calculate, NAMES, as_datetime, name_of
-from resources.lib.core import cities
+from resources.lib.core import cities, i18n
 
 ORDER = ('fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha')
 ROW = ('fajr', 'dhuhr', 'asr', 'maghrib', 'isha')  # five cells on the board
@@ -19,11 +20,6 @@ _ACTION_CLOSE = (9, 10, 92, 247)  # back / escape / nav-back
 
 _METHODS = ['UmmAlQura', 'MWL', 'Egypt', 'Karachi', 'ISNA']
 _SCHOOLS = ['standard', 'hanafi']
-
-_HIJRI_MONTHS = ['محرّم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى',
-                 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوّال',
-                 'ذو القعدة', 'ذو الحجة']
-_WEEKDAYS = ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد']
 
 _VERSES = [
     'وَأَقِمِ الصَّلَاةَ لِذِكْرِي',
@@ -88,8 +84,6 @@ def next_prayer(addon, now=None):
     return None, None, data
 
 
-_GREG_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو',
-                'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 TIMELINE = ('fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha')
 TIMELINE_X = (1720, 1416, 1112, 808, 504, 200)   # node centres, right to left (dialog.xml)
 BAR_RIGHT, BAR_W = 72 + 6 * 112 + 2 * 46, 6 * 112 + 2 * 46   # countdown bar (dialog.xml)
@@ -97,7 +91,23 @@ FILL_BAR, FILL_LINE = 2001, 2002
 
 
 def _h12(dt):
-    return dt.strftime('%I:%M'), ('ص' if dt.hour < 12 else 'م')
+    """(hh:mm, am/pm) in the viewer's clock style (am/pm empty on a 24-hour clock)."""
+    return i18n.clock(dt)
+
+
+def _hm(dt):
+    return i18n.time_str(dt)
+
+
+def nm_key(key, code=None):
+    """File key of the drawn prayer name: nm_<key>.png in Arabic, nm_<lang>_<key>.png otherwise."""
+    code = code or i18n.lang()
+    return key if code == 'ar' else '%s_%s' % (code, key)
+
+
+def dialog_xml(name, code=None):
+    """saver.xml / dialog.xml for right-to-left languages, the mirrored *_ltr.xml for the rest."""
+    return name if i18n.is_rtl(code) else name.replace('.xml', '_ltr.xml')
 
 
 def _chars(text):
@@ -130,6 +140,8 @@ class PrayerDialog(xbmcgui.WindowXMLDialog):
         self._thread = None
         self._day = None
         self._week = False
+        self.ltr = not i18n.is_rtl()
+        self.reopen = False
 
     def onInit(self):
         self._fill_static()
@@ -143,7 +155,12 @@ class PrayerDialog(xbmcgui.WindowXMLDialog):
         self._day = now.date()
         self._data = day_times(self.addon, now.date())
         data = self._data
-        city = cities.name_of(_s(self.addon, 'city', '0'), _s(self.addon, 'city_name', 'الرياض'))
+        code = i18n.lang()
+        city = cities.name_of(_s(self.addon, 'city', '0'), _s(self.addon, 'city_name', ''))
+        for k in ('app', 'settings', 'week', 'close'):
+            self.setProperty('NajdPrayer.L_%s' % k, i18n.tr(k))
+        for k in TIMELINE:
+            self.setProperty('NajdPrayer.col_%s' % k, i18n.tr(k))
         try:
             hadj = int(_s(self.addon, 'hijri_adjust', '0') or 0)
         except ValueError:
@@ -151,15 +168,15 @@ class PrayerDialog(xbmcgui.WindowXMLDialog):
         hdate = now.date() + timedelta(days=hadj)
         hy, hm, hd = _greg_to_hijri(hdate.year, hdate.month, hdate.day)
         self.setProperty('NajdPrayer.City', city)
-        self.setProperty('NajdPrayer.HijriDate',
-                         '%s  %d %s %d هـ' % (_WEEKDAYS[now.weekday()], hd,
-                                              _HIJRI_MONTHS[(hm - 1) % 12], hy))
-        self.setProperty('NajdPrayer.GregDate', '%d %s %d م' % (now.day, _GREG_MONTHS[now.month - 1], now.year))
-        self.setProperty('NajdPrayer.Verse', _VERSES[now.timetuple().tm_yday % len(_VERSES)])
+        self.setProperty('NajdPrayer.HijriDate', i18n.hijri_date(hy, hm, hd, now.weekday()))
+        self.setProperty('NajdPrayer.GregDate', i18n.greg_date(now))
+        # the verses stay in Arabic: shown for the Arabic-script languages only
+        self.setProperty('NajdPrayer.Verse',
+                         _VERSES[now.timetuple().tm_yday % len(_VERSES)] if code in i18n.RTL else '')
         for k in TIMELINE:
             dt = as_datetime(now.date(), data.get(k))
             self.setProperty('NajdPrayer.name_%s' % k, name_of(k, now))
-            self.setProperty('NajdPrayer.time_%s' % k, '%s %s' % _h12(dt) if dt else '--:--')
+            self.setProperty('NajdPrayer.time_%s' % k, _hm(dt) if dt else '--:--')
         self._fill_week()
 
     def _fill_week(self):
@@ -167,12 +184,12 @@ class PrayerDialog(xbmcgui.WindowXMLDialog):
         for r in range(7):
             d = today + timedelta(days=r)
             data = day_times(self.addon, d)
-            label = 'اليوم' if r == 0 else ('غداً' if r == 1 else _WEEKDAYS[d.weekday()])
+            label = i18n.tr('today') if r == 0 else (i18n.tr('tomorrow') if r == 1 else i18n.weekday(d.weekday()))
             self.setProperty('NajdPrayer.w%d_day' % r, '%s  %d/%d' % (label, d.day, d.month))
             self.setProperty('NajdPrayer.w%d_today' % r, 'true' if r == 0 else '')
             for k in TIMELINE:
                 dt = as_datetime(d, data.get(k))
-                v = '%s %s' % _h12(dt) if dt else '--:--'
+                v = _hm(dt) if dt else '--:--'
                 self.setProperty('NajdPrayer.w%d_%s' % (r, k), v)
 
     def _tick(self):
@@ -185,9 +202,9 @@ class PrayerDialog(xbmcgui.WindowXMLDialog):
         if not (key and dt):
             return
         friday_noon = key == 'dhuhr' and dt.weekday() == 4
-        self.setProperty('NajdPrayer.NextKey', 'jumuah' if friday_noon else key)
-        self.setProperty('NajdPrayer.HeroLabel',
-                         'الصلاة القادمة' + ('  •  غداً' if dt.date() != now.date() else ''))
+        self.setProperty('NajdPrayer.NextKey', nm_key('jumuah' if friday_noon else key))
+        self.setProperty('NajdPrayer.HeroLabel', i18n.tr('next_prayer') +
+                         ('  •  ' + i18n.tr('tomorrow') if dt.date() != now.date() else ''))
         hhmm, ampm = _h12(dt)
         for i, c in enumerate(_chars(hhmm)):
             self.setProperty('NajdPrayer.t%d' % i, c)
@@ -198,7 +215,7 @@ class PrayerDialog(xbmcgui.WindowXMLDialog):
         m, sec = divmod(rem, 60)
         for i, c in enumerate(_chars('%02d:%02d:%02d' % (h, m, sec))):
             self.setProperty('NajdPrayer.c%d' % i, c)
-        self.setProperty('NajdPrayer.CountLabel', 'يُرفع أذان %s بعد' % name_of(key, dt))
+        self.setProperty('NajdPrayer.CountLabel', i18n.tr('adhan_in', name=name_of(key, dt)))
 
         # previous prayer (for the bar under the countdown)
         prev = None
@@ -217,7 +234,8 @@ class PrayerDialog(xbmcgui.WindowXMLDialog):
             frac = min(1.0, max(0.0, (now - prev[1]).total_seconds() / span)) if span > 0 else 0.0
             ago = int((now - prev[1]).total_seconds() // 60)
             self.setProperty('NajdPrayer.SinceLabel',
-                             'منذ أذان %s  %d:%02d' % (name_of(prev[0], prev[1]), ago // 60, ago % 60))
+                             i18n.tr('since', name=name_of(prev[0], prev[1]),
+                                     hm='%d:%02d' % (ago // 60, ago % 60)))
         self._set_fill(FILL_BAR, BAR_RIGHT, int(BAR_W * frac))
 
         # timeline states and fill
@@ -248,7 +266,10 @@ class PrayerDialog(xbmcgui.WindowXMLDialog):
         try:
             c = self.getControl(cid)
             c.setWidth(max(0, width))
-            c.setPosition(right - max(0, width), c.getY())
+            if self.ltr:      # mirrored layout: the bar starts on the left and grows right
+                c.setPosition(1920 - right, c.getY())
+            else:
+                c.setPosition(right - max(0, width), c.getY())
         except Exception:
             pass
 
@@ -269,6 +290,11 @@ class PrayerDialog(xbmcgui.WindowXMLDialog):
     def onClick(self, cid):
         if cid == 9001:
             self.addon.openSettings()
+            i18n.refresh()
+            if i18n.is_rtl() == self.ltr:     # the language changed direction: reopen mirrored
+                self.reopen = True
+                self._close()
+                return
             self._fill_static()
             self._tick()
         elif cid == 9002:
@@ -286,6 +312,11 @@ class PrayerDialog(xbmcgui.WindowXMLDialog):
 
 
 def open_dialog(addon, addon_path):
-    dlg = PrayerDialog('dialog.xml', addon_path, 'Default', addon=addon)
-    dlg.doModal()
-    del dlg
+    while True:
+        i18n.refresh()
+        dlg = PrayerDialog(dialog_xml('dialog.xml'), addon_path, 'Default', addon=addon)
+        dlg.doModal()
+        again = dlg.reopen
+        del dlg
+        if not again:
+            break
