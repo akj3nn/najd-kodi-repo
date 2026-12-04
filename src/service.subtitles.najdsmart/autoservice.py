@@ -117,10 +117,10 @@ class Player(xbmc.Player):
             log('report question failed: %s' % e)
 
     def _maybe_report(self, fb, ans):
-        """Every few episodes (the viewer's choice, 1 to 6): offer to send a report on how the
-        subtitles did. 30 minutes or more = one episode; shorter videos count by their length,
-        so 3 = three episodes or three hours of short videos."""
-        from resources.lib.common import PROFILE, setting_int
+        """After every episode: offer a short report on how its subtitle did. And once a week
+        (7 days after the last weekly one, counted from the first episode) a detailed report
+        to help solve problems."""
+        from resources.lib.common import PROFILE
         if not setting_bool('ask_report', True):
             return
         video = fb['video']
@@ -133,27 +133,47 @@ class Player(xbmc.Player):
                 st = json.load(f)
         except (OSError, ValueError):
             st = {}
-        units = float(st.get('units') or 0) + (1.0 if total >= 1800 else total / 3600.0)
-        eps = int(st.get('eps') or 0) + 1
-        every = min(6, max(1, setting_int('report_every', 3)))
+        now = time.time()
+        week = float(st.get('week') or 0)
 
-        def save(u, n):
+        def save(w):
             try:
                 with open(path, 'w', encoding='utf-8') as f:
-                    json.dump({'units': round(u, 3), 'eps': n}, f)
+                    json.dump({'week': w}, f)
             except OSError:
                 pass
-        if units + 1e-6 < every:
-            save(units, eps)
-            return
+        if not week:                         # the week starts with the first episode
+            week = now
+            save(week)
         if MONITOR[0].waitForAbort(2) or self.isPlayingVideo():
-            save(units, eps)                 # the next episode started: ask after it instead
+            return                           # the next episode started: don't interrupt
+        weekly = now - week >= 7 * 86400
+        import wizard
+        from resources.lib.providers import najdindex
+        if weekly:
+            k = xbmcgui.Dialog().select(
+                'ترجمة نجد — التقرير الأسبوعي: هل تريد إرسال تقرير مفصّل لمساعدتنا على حل المشاكل؟',
+                ['أرسل التقرير الأسبوعي', 'أرسل مع وصف مشكلة', 'ليس الآن'], autoclose=30000)
+            if k not in (0, 1):
+                save(now - 6 * 86400)        # not now: ask again in a day
+                return
+            note = ''
+            if k == 1:
+                note = xbmcgui.Dialog().input('اكتب المشكلة باختصار (اختياري)') or ''
+            notify('جارٍ إرسال التقرير الأسبوعي...', seconds=2)
+            text = wizard.build_report_text()
+            if note:
+                text = 'وصف المشكلة:\n%s\n\n==== التقرير ====\n%s' % (note, text)
+            label = '📅 تقرير أسبوعي' + (': ' + note if note else '')
+            if najdindex.send_report(video, text, verdict='', note=label):
+                save(now)
+                notify('وصل التقرير الأسبوعي ✓ شكراً لك', seconds=4)
+            else:
+                notify('تعذّر إرسال التقرير، سيُطلب لاحقاً', seconds=4)
             return
         opts = ['أرسل: الترجمة ممتازة', 'أرسل: فيها مشكلة (مع ملاحظة)', 'ليس الآن']
-        head = 'ترجمة نجد — هل تريد إرسال تقرير عن أداء الترجمة%s؟' % (
-            ' في آخر %d حلقات' % eps if eps > 1 else '')
-        k = xbmcgui.Dialog().select(head, opts, autoclose=30000)
-        save(0, 0)                           # asked: counting starts again
+        k = xbmcgui.Dialog().select('ترجمة نجد — هل تريد إرسال تقرير عن ترجمة هذه الحلقة؟',
+                                    opts, autoclose=30000)
         if k not in (0, 1):
             return
         note = ''
@@ -163,16 +183,13 @@ class Player(xbmc.Player):
         if ans and ans not in ('ok', 'skip') and verdict == 'good':
             verdict = ''
         notify('جارٍ إرسال التقرير...', seconds=2)
-        import wizard
-        text = wizard.build_report_text()
+        text = wizard.build_episode_report_text()
         if note:
-            text = 'وصف المشكلة:\n%s\n\n==== التقرير ====\n%s' % (note, text)
-        from resources.lib.providers import najdindex
-        if najdindex.send_report(video, text, verdict=verdict, note=note, count=eps):
+            text = 'وصف المشكلة:\n%s\n\n%s' % (note, text)
+        if najdindex.send_report(video, text, verdict=verdict, note=note, count=1):
             notify('وصل التقرير ✓ شكراً لك', seconds=4)
         else:
-            notify('تعذّر إرسال التقرير، سيُطلب لاحقاً', seconds=4)
-            save(every, eps)                 # ask again after the next episode
+            notify('تعذّر إرسال التقرير', seconds=4)
 
     def _ask_timing(self, video):
         try:

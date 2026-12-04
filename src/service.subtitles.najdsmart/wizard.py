@@ -219,6 +219,31 @@ def report():
                        'أرسل هذا الملف في المحادثة.' % out)
 
 
+def build_episode_report_text():
+    """The short report after one episode: the add-on and its settings, how that episode
+    went, and its timing data. The weekly report (build_report_text) has everything."""
+    a = xbmcaddon.Addon(ADDON_ID)
+    head = ['Najd Smart Subs %s | Kodi %s | %s' % (a.getAddonInfo('version'),
+            xbmc.getInfoLabel('System.BuildVersion'), sys.platform), '']
+    tail = []
+    try:
+        from resources.lib import trace
+        summ = trace.summary_lines()
+        block = []
+        for line in summ:                     # the first block = the episode just watched
+            if line.startswith('== ') and block:
+                break
+            block.append(line)
+        if block:
+            head += ['==== هذه الحلقة ===='] + block + ['']
+        b = trace.blob()
+        if b:
+            tail = ['==== sync data (for replay) ====', b, '==== end sync data ====']
+    except Exception as e:
+        head.append('trace failed: %s' % e)
+    return '\n'.join(head + tail)
+
+
 def build_report_text():
     """The report text (keys and links hidden): the same one the problem report sends."""
     import re

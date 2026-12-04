@@ -75,8 +75,6 @@
         <setting id="whisper_only" type="boolean" label="30087" help="30088"><level>0</level><default>false</default><control type="toggle"/></setting>
         <setting id="ask_timing" type="boolean" label="30089" help="30090"><level>0</level><default>true</default><control type="toggle"/></setting>
         <setting id="ask_report" type="boolean" label="30210" help="30211"><level>0</level><default>true</default><control type="toggle"/></setting>
-        <setting id="report_every" type="integer" label="30212" help="30213"><level>0</level><default>3</default><constraints><minimum>1</minimum><step>1</step><maximum>6</maximum></constraints><dependencies><dependency type="enable" setting="ask_report">true</dependency></dependencies><control type="slider" format="integer"><popup>false</popup></control></setting>
-        <setting id="report_every_note" type="action" label="30214" help="30213"><level>0</level><data>SetProperty(najd_report_note,1)</data><constraints><allowempty>true</allowempty></constraints><dependencies><dependency type="enable" setting="ask_report">true</dependency></dependencies><control type="button" format="action"/></setting>
         <setting id="global_offset_ms" type="integer" label="30091" help="30092"><level>0</level><default>0</default><constraints><minimum>-2000</minimum><step>50</step><maximum>2000</maximum></constraints><control type="slider" format="integer"><popup>false</popup></control></setting>
       </group>
     </category>
