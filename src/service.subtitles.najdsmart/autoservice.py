@@ -20,6 +20,38 @@ NO_KEY_TOLD = [False]
 
 
 class Player(xbmc.Player):
+    def _keep_ours(self, sub_path, path, seconds=45):
+        """Dex Hub may load its own subtitle a little after Najd's: for a short while,
+        put Najd's back on screen if Dex's replaced it."""
+        def label():
+            return '%s|%s' % (xbmc.getInfoLabel('VideoPlayer.SubtitlesName'),
+                              xbmc.getInfoLabel('VideoPlayer.SubtitlesLanguage'))
+
+        def count():
+            try:
+                return len(self.getAvailableSubtitleStreams() or [])
+            except Exception:
+                return 0
+
+        def watch():
+            if MONITOR[0].waitForAbort(1.5):
+                return
+            ours, n = label(), count()
+            end = time.time() + seconds
+            while time.time() < end and not MONITOR[0].waitForAbort(2):
+                try:
+                    if not self.isPlayingVideo() or self.getPlayingFile() != path:
+                        return
+                    # a new subtitle was added AND it is now the one on screen: that is Dex's
+                    if count() > n and label() != ours:
+                        log('Dex Hub subtitle came after Najd\'s: Najd\'s put back (%s)' % label())
+                        self.setSubtitles(sub_path)
+                        self.showSubtitles(True)
+                        return
+                except Exception:
+                    return
+        threading.Thread(target=watch, daemon=True).start()
+
     def _offer_embedded(self, video, path):
         """No Arabic subtitle found: offer to translate the one inside the video."""
         try:
@@ -28,10 +60,16 @@ class Player(xbmc.Player):
                     or not llm.any_available():
                 return False
             lang = pipeline.embedded_text_info(video)
-            if not lang or not self.isPlayingVideo() or self.getPlayingFile() != path:
+            if not self.isPlayingVideo() or self.getPlayingFile() != path:
                 return False
-            msg = ('لم يُعثر على ترجمة عربية لهذا العمل.[CR]'
-                   'لكن الفيديو يحتوي على ترجمة %s مدمجة، فهل تريد ترجمتها إلى العربية بالذكاء الاصطناعي؟' % lang)
+            if lang:
+                msg = ('لم يُعثر على ترجمة عربية لهذا العمل.[CR]'
+                       'لكن الفيديو يحتوي على ترجمة %s مدمجة، فهل تريد ترجمتها إلى العربية بالذكاء الاصطناعي؟' % lang)
+            else:
+                # the built-in subtitle is a picture (PGS) or there is none: the English
+                # subtitle of the same release from the sites, put on this video's timing
+                msg = ('لم يُعثر على ترجمة عربية لهذا العمل.[CR]'
+                       'هل تريد ترجمة الترجمة الإنجليزية لهذا العمل إلى العربية بالذكاء الاصطناعي؟')
             try:
                 yes = xbmcgui.Dialog().yesno(ADDON_NAME, msg, nolabel='لا', yeslabel='نعم، ترجم',
                                              autoclose=20000, defaultbutton=xbmcgui.DLG_YESNO_YES_BTN)
@@ -50,7 +88,8 @@ class Player(xbmc.Player):
                 except Exception:
                     return 0
             try:
-                sub_path, summary = pipeline.embedded_translate(
+                job = pipeline.embedded_translate if lang else pipeline.reference_translate
+                sub_path, summary = job(
                     video, progress=lambda p, m: bar.update(int(p), ADDON_NAME, m),
                     abort=lambda: not self.isPlayingVideo(), position=pos)
             finally:
@@ -183,7 +222,7 @@ class Player(xbmc.Player):
         if ans and ans not in ('ok', 'skip') and verdict == 'good':
             verdict = ''
         notify('جارٍ إرسال التقرير...', seconds=2)
-        text = wizard.build_episode_report_text()
+        text = wizard.build_episode_report_text(video, total)
         if note:
             text = 'وصف المشكلة:\n%s\n\n%s' % (note, text)
         if najdindex.send_report(video, text, verdict=verdict, note=note, count=1):
@@ -275,27 +314,16 @@ class Player(xbmc.Player):
                 return
             if not setting_bool('auto_download', True):
                 return
-            if media.is_dexhub_item(self) and not media.subtitle_streams_have_arabic():
-                # Piers edition: Dex Hub loads its own subtitle after the start;
-                # give it the first go so the subtitle is not swapped twice.
-                set_status('بانتظار ترجمة Dex Hub...')
-                for _ in range(30):
-                    xbmc.sleep(1000)
-                    if not self.isPlayingVideo() or self.getPlayingFile() != path:
-                        set_status('')
-                        return
-                    if media.subtitle_streams_have_arabic():
-                        break
-                set_status('')
-            if media.subtitle_streams_have_arabic():
-                # Piers edition: turn the video's own Arabic subtitle on
-                # instead of only reporting that it is there
-                if media.enable_arabic_stream() == 'switched':
+            if media.file_has_arabic_stream():
+                # the video file itself carries Arabic: official, timed by the source
+                if media.enable_arabic_stream(internal_only=True) == 'switched':
                     set_status('تم تفعيل الترجمة العربية المدمجة ✓', 'ok')
                     notify('تم تفعيل الترجمة العربية الموجودة في الفيديو', seconds=4)
                 else:
                     set_status('الفيديو يحتوي على ترجمة عربية ✓', 'ok')
                 return
+            # an Arabic subtitle brought by another add-on or the player (Dex, AIOStreams...)
+            # does not stop Najd: it searches, picks and times its own, and shows that one
             # the same list the search below really uses: only sites with a key (the subtitle
             # add-ons installed in Kodi are never called in the background)
             enabled = tuple(n for n in ('najdindex', 'subdl', 'subsource', 'opensubtitles') if providers.PROVIDERS[n].available())
@@ -314,6 +342,10 @@ class Player(xbmc.Player):
                     else 'لم يُعثر على ترجمة عربية لهذا العمل'
                 if enabled == ('najdindex',):       # no site keys: the old advice still holds
                     msg = 'التنزيل التلقائي يحتاج إلى مفتاح موقع ترجمة؛ افتح قائمة الترجمة واختر بنفسك'
+                if media.subtitle_streams_have_arabic() and media.enable_arabic_stream() in ('switched', 'already'):
+                    # nothing better on the sites: keep the Arabic subtitle another add-on brought
+                    set_status('لم يُعثر على ترجمة أفضل؛ تعمل الترجمة العربية الخارجية', 'ok')
+                    return
                 set_status(msg, 'err')
                 if not self._offer_embedded(video, path):
                     notify(msg)
@@ -327,10 +359,12 @@ class Player(xbmc.Player):
                     log('auto: candidate failed: %s' % e)
                     continue
                 if self.isPlayingVideo() and self.getPlayingFile() == path:
-                    if media.subtitle_streams_have_arabic():
-                        return          # user (or Kodi) already loaded an Arabic subtitle meanwhile
+                    if media.file_has_arabic_stream():
+                        return          # the file's own Arabic subtitle was turned on meanwhile
                     self.setSubtitles(sub_path)
                     self.showSubtitles(True)
+                    if media.is_dexhub_item(self):
+                        self._keep_ours(sub_path, path)
                     set_status('الترجمة تعمل، وجارٍ ضبطها مع الصوت...' if os.listdir(JOBS_DIR)
                                else 'الترجمة تعمل ✓', 'busy' if os.listdir(JOBS_DIR) else 'ok')
                     notify('تمت إضافة الترجمة%s' % (' | ' + ' | '.join(summary) if summary else ''),

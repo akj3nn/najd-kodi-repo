@@ -195,9 +195,20 @@ def log(msg, level=xbmc.LOGINFO):
 
 def notify(msg, seconds=4, icon=None):
     if setting_bool('notifications', True):
-        xbmcgui.Dialog().notification(ADDON_NAME, msg,
-                                      icon or ADDON.getAddonInfo('icon'),
-                                      seconds * 1000, False)
+        shown = False
+        try:
+            # over the video: Najd's own big outlined text (resources/lib/badge.py)
+            if setting_bool('show_badge', True) and xbmc.getCondVisibility('Player.HasVideo') and \
+                    xbmc.getCondVisibility('Window.IsActive(fullscreenvideo)'):
+                xbmcgui.Window(10000).setProperty('NajdSubs.Toast', '%.3f|%s|%s' % (
+                    time.time(), seconds, (msg or '').replace('[CR]', ' ')))
+                shown = True
+        except Exception:
+            shown = False
+        if not shown:
+            xbmcgui.Dialog().notification(ADDON_NAME, msg,
+                                          icon or ADDON.getAddonInfo('icon'),
+                                          seconds * 1000, False)
         try:
             xbmcgui.Window(10000).setProperty('NajdSubs.NotifyTime', str(time.time()))
         except Exception:

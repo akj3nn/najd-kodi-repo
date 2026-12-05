@@ -319,6 +319,33 @@ def subtitle_streams_have_arabic():
         return False
 
 
+def _is_external(s):
+    """A subtitle Kodi loaded from outside the video file (another add-on, the player,
+    a file next to the video): Kodi names those «(External)» / «(خارجي)»."""
+    n = (s.get('name') or '').lower()
+    return bool(s.get('isexternal')) or 'external' in n or 'خارجي' in n
+
+
+def file_has_arabic_stream():
+    """The video file itself carries an Arabic subtitle (not one added from outside)."""
+    try:
+        pid = None
+        res = json.loads(xbmc.executeJSONRPC(json.dumps(
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'Player.GetActivePlayers', 'params': {}}))).get('result')
+        for p in res or []:
+            if p.get('type') == 'video':
+                pid = p.get('playerid')
+        if pid is None:
+            return False
+        props = json.loads(xbmc.executeJSONRPC(json.dumps(
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'Player.GetProperties',
+             'params': {'playerid': pid, 'properties': ['subtitles']}}))).get('result') or {}
+        return any(_is_ar(s.get('language'), s.get('name')) and not _is_external(s)
+                   for s in props.get('subtitles') or [])
+    except Exception:
+        return False
+
+
 def _is_ar(lang, name=''):
     lang = (lang or '').lower()
     name = (name or '').lower()
@@ -326,7 +353,7 @@ def _is_ar(lang, name=''):
         'arabic' in name or 'عرب' in name
 
 
-def enable_arabic_stream():
+def enable_arabic_stream(internal_only=False):
     """Piers edition: the video carries an Arabic subtitle but Kodi showed
     another one (or none) - switch to the Arabic one and turn subtitles on.
     Prefers a full (not forced) and not hearing-impaired track. Returns
@@ -346,7 +373,8 @@ def enable_arabic_stream():
         return ''
     props = rpc('Player.GetProperties', {'playerid': pid, 'properties':
                                          ['subtitles', 'currentsubtitle', 'subtitleenabled']}) or {}
-    subs = [s for s in props.get('subtitles') or [] if _is_ar(s.get('language'), s.get('name'))]
+    subs = [s for s in props.get('subtitles') or [] if _is_ar(s.get('language'), s.get('name'))
+            and not (internal_only and _is_external(s))]
     if not subs:
         return ''
     cur = props.get('currentsubtitle') or {}

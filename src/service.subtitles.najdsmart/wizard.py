@@ -219,28 +219,53 @@ def report():
                        'أرسل هذا الملف في المحادثة.' % out)
 
 
-def build_episode_report_text():
-    """The short report after one episode: the add-on and its settings, how that episode
-    went, and its timing data. The weekly report (build_report_text) has everything."""
+def build_episode_report_text(video=None, seconds=0):
+    """The short report after one episode: the add-on and its settings, how THIS episode
+    went (its own record, never another episode's), and Najd's log lines since it began.
+    The weekly report (build_report_text) has everything."""
+    import time
     a = xbmcaddon.Addon(ADDON_ID)
+    v = video or {}
+    name = (v.get('tvshow') or v.get('title') or v.get('filename') or '?').strip()
+    if v.get('season') and v.get('episode'):
+        try:
+            name += ' S%02dE%02d' % (int(v['season']), int(v['episode']))
+        except ValueError:
+            pass
     head = ['Najd Smart Subs %s | Kodi %s | %s' % (a.getAddonInfo('version'),
-            xbmc.getInfoLabel('System.BuildVersion'), sys.platform), '']
+            xbmc.getInfoLabel('System.BuildVersion'), sys.platform),
+            'settings: sync=%s ai=%s | subtitle keys: subdl=%s subsource=%s os=%s' % (
+                a.getSetting('sync_method'), a.getSetting('ai_fix'),
+                bool(a.getSetting('subdl_key')), bool(a.getSetting('subsource_key')),
+                bool(a.getSetting('os_key'))),
+            'video: %s | %s' % (name, v.get('filename') or ''), '']
     tail = []
     try:
         from resources.lib import trace
-        summ = trace.summary_lines()
-        block = []
-        for line in summ:                     # the first block = the episode just watched
-            if line.startswith('== ') and block:
-                break
-            block.append(line)
-        if block:
-            head += ['==== هذه الحلقة ===='] + block + ['']
-        b = trace.blob()
+        block = trace.summary_for(v) if v else []
+        head += ['==== هذه الحلقة ===='] + (block or [
+            'نجد لم يعالج ترجمة هذه الحلقة (لا يوجد سجل لها). انظر سطور السجل أدناه لمعرفة السبب،',
+            'مثل: ترجمة عربية داخل الفيديو، أو ترجمة محفوظة، أو لم يُعثر على ترجمة.']) + ['']
+        b = trace.blob_for(v) if v else ''
         if b:
-            tail = ['==== sync data (for replay) ====', b, '==== end sync data ====']
+            tail = ['', '==== sync data (for replay) ====', b, '==== end sync data ====']
     except Exception as e:
         head.append('trace failed: %s' % e)
+    # Najd's own log since this episode began (its length plus 10 minutes)
+    try:
+        from resources.lib.common import history_lines
+        since = time.strftime('%Y-%m-%d %H:%M:%S',
+                              time.localtime(time.time() - float(seconds or 0) - 600))
+        lines, keep = [], False
+        for l in history_lines():
+            if l[:2] == '20':
+                keep = l[:19] >= since and l[19:22] != ' ★ '
+            if keep and not l.startswith('    | '):
+                lines.append(l)
+        if lines:
+            head += ['==== سجل نجد أثناء الحلقة ===='] + lines[-400:]
+    except Exception as e:
+        head.append('log failed: %s' % e)
     return '\n'.join(head + tail)
 
 

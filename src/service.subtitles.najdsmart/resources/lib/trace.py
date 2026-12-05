@@ -126,6 +126,27 @@ def summary_lines():
                 d = json.load(f)
         except Exception:
             continue
+        out += _summary(d)
+    return out
+
+
+def summary_for(video):
+    """The summary of this video's own record ([] when Najd kept none for it)."""
+    d = _load(video)
+    return _summary(d) if d else []
+
+
+def blob_for(video):
+    """This video's record only, compressed (the episode report)."""
+    d = _load(video)
+    if not d:
+        return ''
+    raw = base64.b64encode(zlib.compress(json.dumps([d], separators=(',', ':')).encode('utf-8'), 9)).decode()
+    return '\n'.join(raw[i:i + 100] for i in range(0, len(raw), 100))
+
+
+def _summary(d):
+        out = []
         name = d.get('title') or '?'
         if d.get('season') and d.get('episode'):
             name += ' S%02dE%02d' % (int(d['season']), int(d['episode']))
@@ -146,7 +167,7 @@ def summary_lines():
         if d.get('took'):
             out.append('  took: %ss' % d['took'])
         out.append('  viewer says: %s' % (d.get('viewer') or '-'))
-    return out
+        return out
 
 
 def blob():

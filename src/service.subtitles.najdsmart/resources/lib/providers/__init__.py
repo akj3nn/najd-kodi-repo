@@ -61,6 +61,10 @@ def episode_fit(item, video):
             else:
                 found.add('other')
         if not hit:
+            am = _ANIME_EP.search(_GROUP_TAG.sub('', rel))
+            if am and not _SEASON_RE.search(rel) and (vs is None or vs == 1):
+                found.add('match' if _int(am.group(1)) == ve else 'other')
+                continue
             m = _SEASON_RE.search(rel)
             if m:
                 s_ = _int(m.group(1) or m.group(2))
@@ -258,8 +262,17 @@ def names_have(it, words):
     return False
 
 
+# anime release names: «[Judas] Karakuri Circus - 01 [1080p]», «Title - 01v2»
+_GROUP_TAG = re.compile(r'^\s*(?:[\[(\u3010][^\])\u3011]*[\])\u3011]\s*)+')
+_ANIME_EP = re.compile(r'\s[-\u2013]\s*(?:e|ep)?(\d{1,4})(?:v\d)?(?=[\s.\[(_]|$)', re.I)
+
+
 def _title_part(name):
     """The words before the season/episode or the year of a release name ('' if none)."""
+    name = _GROUP_TAG.sub('', name or '')
+    m = _ANIME_EP.search(name)
+    if m:
+        name = name[:m.start()]
     toks = _norm(name)
     out = []
     for t in toks:
