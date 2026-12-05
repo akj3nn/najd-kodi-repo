@@ -91,7 +91,8 @@ def _apply(cues, texts, results):
         new = (new or '').strip()
         if new == orig or not _sane(orig, new):
             continue
-        cues[k].text = '\n'.join(p.strip() for p in new.split('|'))
+        top = cues[k].text.startswith('{\\an8}') and not new.startswith('{\\an8}')
+        cues[k].text = ('{\\an8}' if top else '') + '\n'.join(p.strip() for p in new.split('|'))
         changed += 1
     return changed
 
@@ -218,7 +219,10 @@ def translate(cues, title='', progress=None, batch=100, workers=3, abort=None):
         raise AIError('no_key')
     if batch is None:
         batch = llm.batch_for(170, 70)       # one 10-minute part = one request on Gemini
-    texts = [arabic.plain(c.text).replace('\n', ' | ') for c in cues]
+    # a top-of-screen mark ({\\an8}) is not text: kept aside, put back after translating
+    tops = [c.text.startswith('{\\an8}') for c in cues]
+    texts = [arabic.plain(c.text[6:] if tops[k] else c.text).replace('\n', ' | ')
+             for k, c in enumerate(cues)]
     digest = hashlib.sha1(('tr\n' + '\n'.join(texts)).encode('utf-8')).hexdigest()
     cached = cache_get('tr_%s.json' % digest, 120 * 86400)
     results = {}
@@ -285,6 +289,7 @@ def translate(cues, title='', progress=None, batch=100, workers=3, abort=None):
     n = 0
     for k, v in good.items():
         if 0 <= k < len(cues):
-            cues[k].text = '\n'.join(p.strip() for p in v.split('|') if p.strip())
+            cues[k].text = ('{\\an8}' if tops[k] else '') + \
+                '\n'.join(p.strip() for p in v.split('|') if p.strip())
             n += 1
     return n

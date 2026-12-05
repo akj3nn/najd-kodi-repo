@@ -285,6 +285,11 @@ def detect_style(cues):
 
 
 def fix_line(line, rtl_mode='rle', style=None):
+    # a position tag ({\\an8}: shown at the top) must stay first, before the RTL mark
+    pm = re.match(r'^(\{\\an\d\})(.*)$', line or '', re.S)
+    if pm:
+        rest = fix_line(pm.group(2), rtl_mode, style)
+        return pm.group(1) + rest if rest else rest
     style = style or {'reversed_punct': True, 'reversed_dash': True}
     for ch in BIDI_MARKS:
         line = line.replace(ch, '')

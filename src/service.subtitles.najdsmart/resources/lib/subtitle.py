@@ -109,6 +109,31 @@ def parse_vtt(text):
     return cues
 
 
+_ASS_ITALIC_STYLE = re.compile(r'ital|thought|inner|flashback|narrat|internal', re.I)
+_ASS_SIGN_STYLE = re.compile(r'sign|title|note|screen|caption|typeset', re.I)
+
+
+def ass_text(style, body):
+    """One ASS line as subtitle text: thoughts (italic tag or style) in <i>, signs and
+    on-screen text (placed at the top, a sign style, \\pos) at the top with {\\an8};
+    vector drawings (\\p1) dropped."""
+    tags = ''.join(re.findall(r'\{([^}]*)\}', body))
+    if re.search(r'\\p[1-9]', tags):
+        return ''
+    italic = bool(re.search(r'\\i1', tags)) or bool(_ASS_ITALIC_STYLE.search(style or ''))
+    sign = bool(re.search(r'\\an[789]|\\pos\(|\\move\(', tags)) or bool(_ASS_SIGN_STYLE.search(style or ''))
+    body = re.sub(r'\{[^}]*\}', '', body)
+    body = body.replace('\\N', '\n').replace('\\n', '\n').replace('\\h', ' ').strip()
+    body = '\n'.join(l.strip() for l in body.splitlines() if l.strip())
+    if not body:
+        return ''
+    if italic:
+        body = '<i>%s</i>' % body
+    if sign:
+        body = '{\\an8}' + body
+    return body
+
+
 def parse_ass(text):
     cues = []
     fmt = None
@@ -131,12 +156,7 @@ def parse_ass(text):
             continue
         s = _ms(ms.group(1), ms.group(2), ms.group(3), ms.group(4).ljust(2, '0') + '0')
         e = _ms(me.group(1), me.group(2), me.group(3), me.group(4).ljust(2, '0') + '0')
-        body = rec.get('text', '')
-        italic = '{\\i1}' in body
-        body = re.sub(r'\{[^}]*\}', '', body)
-        body = body.replace('\\N', '\n').replace('\\n', '\n').replace('\\h', ' ').strip()
-        if italic and body:
-            body = '<i>%s</i>' % body
+        body = ass_text(rec.get('style', ''), rec.get('text', ''))
         if body:
             cues.append(Cue(s, e, body))
     cues.sort(key=lambda c: c.start)
@@ -193,8 +213,63 @@ def to_srt(cues):
     return '\n'.join(out)
 
 
+_SIGN = '{\\an8}'
+_SMALL_OVERLAP = 500      # ms: less than this is sloppy timing → trimmed; more is meant
+
+
+def _is_sign(c):
+    return c.text.startswith(_SIGN)
+
+
+def _italic(text):
+    t = text.strip()
+    return t.startswith('<i>') and t.endswith('</i>')
+
+
+def _together(active):
+    """The text of lines shown at the same time: the older one on top. Two or more spoken
+    lines (not thoughts in italics) each get the dialogue dash."""
+    spoken = [c for c in active if not _italic(c.text)]
+    out = []
+    for c in active:
+        t = c.text.strip()
+        if len(spoken) > 1 and c in spoken and not re.sub(r'^(<[^>]+>)*', '', t).startswith('-'):
+            t = '- ' + t
+        out.append(t)
+    return '\n'.join(out)
+
+
+def _split_overlaps(cues, gap_ms):
+    """Lines meant to be on screen together (a thought and a spoken line, two speakers):
+    cut the time into pieces — the first alone, both together (older on top), the second
+    alone — so each keeps its whole time and none flashes by."""
+    pts = sorted(set([c.start for c in cues] + [c.end for c in cues]))
+    segs = []
+    for t0, t1 in zip(pts, pts[1:]):
+        if t1 - t0 < 1:
+            continue
+        active = [c for c in cues if c.start <= t0 and c.end >= t1]
+        if not active:
+            continue
+        active = sorted(active, key=lambda c: (c.start, c.end))[:3]
+        text = _together(active)
+        if segs and segs[-1].text == text and t0 - segs[-1].end <= 1:
+            segs[-1].end = t1
+        else:
+            segs.append(Cue(t0, t1, text))
+    # a piece too short to read joins its neighbour
+    out = []
+    for c in segs:
+        if out and c.end - c.start < 300 and c.start - out[-1].end <= 1:
+            out[-1].end = c.end
+            continue
+        out.append(c)
+    return out
+
+
 def fix_timing(cues, min_ms=700, chars_per_sec=17.0, gap_ms=40):
-    """Sort, drop broken cues, remove overlaps, give short cues reading time."""
+    """Sort, drop broken cues, trim sloppy overlaps, keep real ones (shown together),
+    give short cues reading time. Lines placed at the top ({\\an8}, signs) stay apart."""
     cues = [c for c in cues if c.text.strip()]
     for c in cues:
         if c.end < c.start:
@@ -207,9 +282,14 @@ def fix_timing(cues, min_ms=700, chars_per_sec=17.0, gap_ms=40):
             dedup[-1].end = max(dedup[-1].end, c.end)
             continue
         dedup.append(c)
-    cues = dedup
+    signs = [c for c in dedup if _is_sign(c)]
+    cues = [c for c in dedup if not _is_sign(c)]
+    real = False
     for i, c in enumerate(cues):
         nxt = cues[i + 1].start if i + 1 < len(cues) else None
+        if nxt is not None and c.end - nxt > _SMALL_OVERLAP and nxt - c.start >= 0:
+            real = True                     # meant to be together: leave it whole
+            continue
         plain = re.sub(r'<[^>]+>', '', c.text)
         want = max(min_ms, int(len(plain) / chars_per_sec * 1000))
         if c.end - c.start < want:
@@ -218,4 +298,9 @@ def fix_timing(cues, min_ms=700, chars_per_sec=17.0, gap_ms=40):
             c.end = max(c.start + 300, nxt - gap_ms)
             if c.end > nxt:  # cues start too close; keep minimal overlap
                 c.end = nxt
-    return cues
+    if real:
+        cues = _split_overlaps(cues, gap_ms)
+    for c in signs:
+        if c.end - c.start < min_ms:
+            c.end = c.start + min_ms
+    return sorted(cues + signs, key=lambda c: (c.start, c.end))

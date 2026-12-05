@@ -463,8 +463,8 @@ def _payload_text(codec, data):
     if codec in ('S_TEXT/ASS', 'S_TEXT/SSA', 'S_ASS', 'S_SSA'):
         # ReadOrder, Layer, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         parts = txt.split(',', 8)
-        txt = parts[8] if len(parts) == 9 else parts[-1]
-        txt = re.sub(r'\{[^}]*\}', '', txt).replace('\\N', '\n').replace('\\n', '\n').replace('\\h', ' ')
+        from .subtitle import ass_text
+        txt = ass_text(parts[2] if len(parts) == 9 else '', parts[8] if len(parts) == 9 else parts[-1])
     elif codec == 'S_TEXT/WEBVTT':
         txt = re.sub(r'</?c[^>]*>', '', txt)
     return '\n'.join(l.strip() for l in txt.strip().splitlines() if l.strip())

@@ -795,6 +795,15 @@ def embedded_translate(video, progress=None, abort=None, position=None):
         raise Exception('الترجمة المدمجة فارغة')
     path = _emb_write(video, state)
     remember_last(path, video, item)
+    try:
+        from . import trace
+        if not trace._load(video):
+            trace.start(video, item, 'embedded AI')
+        trace.event(video, 'embedded %s: %s, %d lines, %d of %d parts' % (
+            'arabic' if is_ar else 'translated', track.get('codec'), len(state['lines']),
+            len(state['done']), EMB_SLICES))
+    except Exception:
+        pass
     left = [k for k in range(EMB_SLICES) if k not in state['done']]
     if left:
         summary.append('جاهز %d٪ من الترجمة، ويكتمل الباقي في الخلفية أثناء المشاهدة' % (len(state['done']) * 100 // EMB_SLICES))
@@ -1044,6 +1053,14 @@ def reference_translate(video, progress=None, abort=None, position=None):
     path = _ref_write(video, state)
     item = _ref_item(state, how)
     remember_last(path, video, item)
+    try:
+        from . import trace
+        if not trace._load(video):
+            trace.start(video, item, 'reference AI')
+        trace.event(video, 'english reference translated (%s): %s, %d lines, %d%%' % (
+            how, item.get('release') or '', len(state['lines']), _ref_pct(state)))
+    except Exception:
+        pass
     if _ref_pct(state) < 100:
         queue_job(path, video, item, ['reference_more'])
         summary.append('الجزء الذي أنت عنده جاهز (%d٪)، ويكتمل الباقي في الخلفية أثناء المشاهدة' % _ref_pct(state))

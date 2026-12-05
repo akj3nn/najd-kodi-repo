@@ -234,8 +234,9 @@ def search_all(video, langs, enabled=None):
             # name clearly carries another title
             fit = [it for it in results if not other_title(it, words)]
         if len(fit) < len(results):
-            log('dropped %d results for another title (wanted: %s)'
-                % (len(results) - len(fit), ' '.join(words)))
+            gone = [it.get('release') or '' for it in results if it not in fit]
+            log('dropped %d results for another title (wanted: %s): %s'
+                % (len(results) - len(fit), ' '.join(words), ' | '.join(g[:70] for g in gone[:4])))
         results = fit
     results.sort(key=lambda x: -x['score'])
     return results
