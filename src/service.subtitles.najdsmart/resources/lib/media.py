@@ -501,3 +501,41 @@ def release_info(video):
     if rel or src:
         log('this copy: %s%s' % (rel or '(no name)', ' → %s' % src if src else ''))
     return rel, src
+
+
+_NOT_FILMS = re.compile(r'plugin\.video\.(youtube|newpipe|invidious|tubed)|googlevideo\.com|youtube\.com|youtu\.be'
+                        r'|^pvr://|\.m3u8?(\?|$)', re.I)
+_RELEASE_LIKE = re.compile(r'(?i)\b(19|20)\d{2}\b|S\d{1,2}E\d{1,3}|\b(2160|1080|720|480)p\b|bluray|web-?dl|webrip|hdtv')
+
+
+def skip_reason(player, video):
+    """Why Najd should leave this video alone ('' = it is a film or an episode to work on):
+    YouTube and live TV, clips with nothing saying they are a film or an episode, and
+    anything whose sound is Arabic."""
+    try:
+        path = player.getPlayingFile() or ''
+    except Exception:
+        path = ''
+    folder = xbmc.getInfoLabel('Player.FolderPath') or ''
+    if _NOT_FILMS.search(path) or _NOT_FILMS.search(folder) or \
+            xbmc.getCondVisibility('Pvr.IsPlayingTv') or xbmc.getCondVisibility('VideoPlayer.Content(livetv)'):
+        return 'youtube / live tv'
+    v = video or {}
+    dbtype = (xbmc.getInfoLabel('VideoPlayer.DBType') or '').lower()
+    known = bool(v.get('imdb') or v.get('tmdb') or v.get('show_imdb') or v.get('show_tmdb')
+                 or dbtype in ('movie', 'episode')
+                 or (v.get('is_episode') and v.get('season') and v.get('episode'))
+                 or _RELEASE_LIKE.search(v.get('filename') or '') or _RELEASE_LIKE.search(path))
+    if not known:
+        return 'not a film or an episode'
+    try:
+        res = json.loads(xbmc.executeJSONRPC(json.dumps(
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'Player.GetProperties',
+             'params': {'playerid': 1, 'properties': ['currentaudiostream']}}))).get('result') or {}
+        lang = ((res.get('currentaudiostream') or {}).get('language') or '').lower()
+        if lang in ('ar', 'ara', 'arb', 'arabic'):
+            return 'arabic sound'
+    except Exception:
+        pass
+    return ''
+

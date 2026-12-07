@@ -150,10 +150,7 @@ class Player(xbmc.Player):
         ans = None
         if setting_bool('ask_timing', True):
             ans = self._ask_timing(fb['video'])
-        try:
-            self._maybe_report(fb, ans)
-        except Exception as e:
-            log('report question failed: %s' % e)
+        # no report question after the episode: a report is sent only from the settings
 
     def _maybe_report(self, fb, ans):
         """After every episode: offer a short report on how its subtitle did. And once a week
@@ -258,6 +255,17 @@ class Player(xbmc.Player):
 
     def onAVStarted(self):
         set_status('')
+        self.fb = None
+        try:
+            why = media.skip_reason(self, media.current())
+        except Exception as e:
+            why = ''
+            log('skip check failed: %s' % e)
+        if why:
+            # YouTube, live TV, a clip, Arabic sound: nothing for Najd to do on its own
+            # (a subtitle can still be asked for by hand from the subtitle list)
+            log('not working on this video: %s' % why)
+            return
         try:
             token = time.time()
             self.fb = {'token': token, 'video': media.current(), 'pos': 0, 'total': 0}

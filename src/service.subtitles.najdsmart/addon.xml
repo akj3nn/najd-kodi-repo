@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="service.subtitles.najdsmart"
        name="ترجمة نجد الذكية"
-       version="2.9.7.28"
+       version="2.9.7.29"
        provider-name="علي">
   <requires>
     <import addon="xbmc.python" version="3.0.1"/>
@@ -17,7 +17,10 @@
     <description lang="ar_SA">يبحث عن الترجمة العربية في SubDL و OpenSubtitles و SubSource، يصلح الترميز والحروف المقلوبة وعلامات الترقيم، يسمع صوت الفيلم ويفهم الكلام بـ Gemini ليضبط توقيت كل سطر، ويصحح النص بالذكاء الاصطناعي.</description>
     <description lang="en_GB">Searches SubDL, OpenSubtitles and SubSource. Fixes Arabic encoding/RTL punctuation, auto-syncs timing against a reference subtitle, and polishes text with Gemini.</description>
     <platform>all</platform>
-    <news>2.9.7.28:
+    <news>2.9.7.29:
+- أُزيل سؤال إرسال التقرير بعد الحلقة والتقرير الأسبوعي. إرسال التقرير الآن من إعدادات الإضافة فقط.
+- تعمل الإضافة تلقائياً على الأفلام والحلقات فقط: لا تعمل على يوتيوب والبث المباشر والمقاطع، ولا على ما صوته عربي. ويمكن طلب الترجمة يدوياً لأي فيديو.
+2.9.7.28:
 - السطور التي تظهر معاً (تفكير الشخصية وكلامها، أو متحدثان) تبقى مدتها كاملة وتظهر في سطرين، والأقدم في الأعلى، بدل أن يختفي أحدها بسرعة.
 - التفكير بخط مائل، وكل متحدث بشرطة، والكتابة على الشاشة في أعلى الصورة.
 2.9.7.27: تقرير الحلقة يخص الحلقة التي شاهدتها فقط، ومعه سجل الإضافة أثناءها، وإن لم تعالج الإضافة ترجمتها يذكر ذلك.
