@@ -34,7 +34,7 @@
   </extension>
 </addon>
 
-<addon id="service.prayer.najd" name="مواقيت نجد للصلاة - Najd Prayer Times" version="1.5.0" provider-name="Najd Prayer">
+<addon id="service.prayer.najd" name="مواقيت نجد للصلاة - Najd Prayer Times" version="1.6.0" provider-name="Najd Prayer">
   <requires><import addon="xbmc.python" version="3.0.1"/></requires>
   <extension point="xbmc.service" library="service.py"/>
   <extension point="xbmc.python.script" library="default.py"><provides>executable</provides></extension>
@@ -50,9 +50,9 @@
     <summary lang="ms_MY">Waktu solat, azan dan peringatan</summary>
     <summary lang="fr_FR">Horaires de prière, adhan et alertes</summary>
     <summary lang="zh_CN">礼拜时间、宣礼与提醒</summary>
-    <description lang="ar_SA">إضافة لحساب مواقيت الصلاة داخل كودي بدون إنترنت، مع لوحة مواقيت، وأذان مدمج، وتنبيه وقت الصلاة، وعدّاد للصلاة القادمة فوق الفيلم، وشاشة توقف بشمس وقمر يتحركان مع الوقت. متوفرة بالعربية والإنجليزية والأردية والفارسية والتركية والإندونيسية والملايوية والفرنسية والصينية.</description>
-    <description lang="en_GB">Offline prayer times for Kodi: a prayer board, built-in adhan, alerts during films, a countdown over the player bar, a next-prayer badge on the home screen, and a screensaver with a moving sun and moon. Available in Arabic, English, Urdu, Persian, Turkish, Indonesian, Malay, French and Chinese.</description>
-    <news>1.5.0: تسع لغات (العربية، English، اردو، فارسی، Türkçe، Indonesia، Melayu، Français، 中文) واختيار اللغة من الإعدادات، وتخطيط من اليسار لليمين للغات اللاتينية والصينية، ومدن جديدة.</news>
+    <description lang="ar_SA">إضافة لحساب مواقيت الصلاة داخل كودي بدون إنترنت، مع لوحة مواقيت، وأذان مدمج، وتنبيه وقت الصلاة، وعدّاد للصلاة القادمة فوق الفيلم، وشاشة توقف بشمس وقمر يتحركان مع الوقت وتتأثر بحالة الجو (مطر، غيوم، غبار، ثلج، رعد) عند توفر الإنترنت. متوفرة بالعربية والإنجليزية والأردية والفارسية والتركية والإندونيسية والملايوية والفرنسية والصينية.</description>
+    <description lang="en_GB">Offline prayer times for Kodi: a prayer board, built-in adhan, alerts during films, a countdown over the player bar, a next-prayer badge on the home screen, and a screensaver with a moving sun and moon that follows the live weather (rain, clouds, dust, snow, thunder) when online. Available in Arabic, English, Urdu, Persian, Turkish, Indonesian, Malay, French and Chinese.</description>
+    <news>1.6.0: شاشة التوقف تتأثر بحالة الجو الحالية في مدينتك: غيوم تتحرك، ومطر، ورعد وبرق، وثلج، وضباب، وغبار، مع درجة الحرارة بجانب التاريخ. تحتاج إنترنت، وبدونه تبقى الشاشة كما هي، ويمكن إيقافها من الإعدادات.</news>
     <platform>all</platform><license>MIT</license><assets><icon>icon.png</icon></assets>
   </extension>
 </addon>

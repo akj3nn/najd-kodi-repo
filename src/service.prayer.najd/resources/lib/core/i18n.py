@@ -33,6 +33,18 @@ T = {
 
     'app': _t('مواقيت نجد', 'Najd Prayer Times', 'نجد اوقاتِ نماز', 'اوقات نماز نجد', 'Necd Namaz Vakitleri',
               'Jadwal Salat Najd', 'Waktu Solat Najd', 'Horaires de prière Najd', '纳季德礼拜时间'),
+    # حالة الجو في شاشة التوقف
+    'wx_clear': _t('صحو', 'Clear', 'صاف', 'صاف', 'Açık', 'Cerah', 'Cerah', 'Dégagé', '晴'),
+    'wx_partly': _t('غائم جزئياً', 'Partly cloudy', 'جزوی ابر آلود', 'نیمه‌ابری', 'Parçalı bulutlu',
+                    'Berawan sebagian', 'Berawan separa', 'Partiellement nuageux', '多云'),
+    'wx_cloudy': _t('غائم', 'Cloudy', 'ابر آلود', 'ابری', 'Bulutlu', 'Berawan', 'Berawan', 'Nuageux', '阴'),
+    'wx_fog': _t('ضباب', 'Fog', 'دھند', 'مه', 'Sisli', 'Berkabut', 'Berkabus', 'Brouillard', '雾'),
+    'wx_dust': _t('غبار', 'Dust', 'گرد و غبار', 'گرد و خاک', 'Toz', 'Berdebu', 'Berdebu', 'Poussière', '沙尘'),
+    'wx_drizzle': _t('رذاذ', 'Drizzle', 'بوندا باندی', 'نم‌نم باران', 'Çisenti', 'Gerimis', 'Gerimis', 'Bruine', '毛毛雨'),
+    'wx_rain': _t('ممطر', 'Rain', 'بارش', 'بارانی', 'Yağmurlu', 'Hujan', 'Hujan', 'Pluie', '雨'),
+    'wx_storm': _t('عاصفة رعدية', 'Thunderstorm', 'آندھی اور گرج', 'رعد و برق', 'Gök gürültülü fırtına',
+                   'Badai petir', 'Ribut petir', 'Orage', '雷暴'),
+    'wx_snow': _t('ثلج', 'Snow', 'برف باری', 'برفی', 'Karlı', 'Salju', 'Salji', 'Neige', '雪'),
     'next_prayer': _t('الصلاة القادمة', 'Next prayer', 'اگلی نماز', 'نماز بعدی', 'Sıradaki namaz',
                       'Salat berikutnya', 'Solat seterusnya', 'Prochaine prière', '下一次礼拜'),
     'today': _t('اليوم', 'Today', 'آج', 'امروز', 'Bugün', 'Hari ini', 'Hari ini', "Aujourd'hui", '今天'),

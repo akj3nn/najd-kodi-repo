@@ -898,3 +898,7 @@ msgstr ""
 msgctxt "#33138"
 msgid "Urumqi"
 msgstr ""
+
+msgctxt "#32102"
+msgid "Live weather (rain, clouds, dust...) — needs internet"
+msgstr "Météo actuelle (pluie, nuages, poussière...) — nécessite internet"

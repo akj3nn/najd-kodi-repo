@@ -203,6 +203,10 @@
         <level>0</level><default>true</default>
         <control type="toggle"/>
       </setting>
+      <setting id="ss_weather" type="boolean" label="32102">
+        <level>0</level><default>true</default>
+        <control type="toggle"/>
+      </setting>
       <setting id="ss_level" type="integer" label="32070">
         <level>0</level><default>100</default>
         <constraints><minimum>10</minimum><step>5</step><maximum>100</maximum></constraints>

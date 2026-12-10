@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 """شاشة التوقف: the board's sky, the time and the next prayer in the middle of the screen,
 an optional sun / moon that crosses the sky with the real time, and optional dimming.
-The middle block drifts a little every minute so nothing stays burnt in one place."""
+The middle block drifts a little every minute so nothing stays burnt in one place.
+حالة الجو (اختيارية): غيوم ومطر وثلج وضباب وغبار وبرق حسب جو المدينة الحالي، من Open-Meteo.
+بدون إنترنت تبقى الشاشة مثل ما هي."""
+import os
 import math
 import random
 import threading
@@ -11,8 +14,9 @@ from datetime import datetime, timedelta
 import xbmc
 import xbmcaddon
 import xbmcgui
+import xbmcvfs
 
-from resources.lib.core import cities, i18n
+from resources.lib.core import cities, i18n, weather
 from resources.lib.core.prayer_engine import name_of, as_datetime
 from resources.lib.gui.window import (day_times, next_prayer, _period, _h12, _chars, _greg_to_hijri,
                                       _s, nm_key, dialog_xml)
@@ -31,6 +35,20 @@ BACK_KEYS = (9, 10, 92)    # parent dir, previous menu, back
 # rises at the bottom right, crosses above the middle block, sets at the bottom left
 ARC_RIGHT, ARC_LEFT, ARC_BASE, ARC_TOP = 1800, 120, 980, 150
 DRIFT_X, DRIFT_Y = 90, 60
+VEIL_ID, HAZE_ID, FLASH_ID, CLOUD_IDS = 40, 43, 44, (411, 412, 413, 414)
+WX_RETRY = 5 * 60          # لو فشل الجلب نعيد المحاولة بعد 5 دقائق
+# لكل حالة: (ستارة ARGB, غيوم ARGB, ضباب ARGB, سطوع الشمس/القمر, نجوم؟, غيوم؟, مطر, ثلج؟, ضباب؟)
+WX_LOOK = {
+    'clear':   ('00000000', '00FFFFFF', '00FFFFFF', 'FF', True,  False, '',        False, False),
+    'partly':  ('00000000', '99FFFFFF', '00FFFFFF', 'FF', True,  True,  '',        False, False),
+    'cloudy':  ('50101826', 'E6C8D0DC', '00FFFFFF', '70', False, True,  '',        False, False),
+    'fog':     ('30202830', '80D0D6DE', 'C0E6EAF0', '60', False, True,  '',        False, True),
+    'dust':    ('40402A10', '00FFFFFF', 'D0D8A870', '80', False, False, '',        False, True),
+    'drizzle': ('5A0C1420', 'E6A8B2C0', '00FFFFFF', '60', False, True,  'drizzle', False, False),
+    'rain':    ('78080E18', 'F08C96A6', '00FFFFFF', '40', False, True,  'rain',    False, False),
+    'storm':   ('9A05080F', 'FF6A7282', '00FFFFFF', '30', False, True,  'rain',    False, False),
+    'snow':    ('40182030', 'E6E4E8F0', '00FFFFFF', '70', False, True,  '',        True,  False),
+}
 
 
 class _Watch(xbmc.Monitor):
@@ -56,6 +74,10 @@ class SaverWindow(xbmcgui.WindowXMLDialog):
         self._shoot_at = time.time() + random.uniform(8, 20)
         self.adjust = kwargs.get('adjust', False)
         self.level = 100
+        self._wx = None           # آخر حالة جو {'kind','temp',...}
+        self._wx_at = 0           # متى آخر محاولة جلب
+        self._wx_busy = False
+        self._flash_at = 0
 
     def onInit(self):
         a = self.addon
@@ -69,6 +91,10 @@ class SaverWindow(xbmcgui.WindowXMLDialog):
         self._shoot_visible(False)
         self._apply_level()
         self._sun = _s(a, 'ss_sun', 'true') == 'true'
+        self._wx_on = _s(a, 'ss_weather', 'true') == 'true'
+        self._apply_wx(None)
+        if self._wx_on:
+            self._wx_fetch()
         self._tick(force=True)
         t = threading.Thread(target=self._loop)
         t.daemon = True
@@ -133,6 +159,8 @@ class SaverWindow(xbmcgui.WindowXMLDialog):
                 self.setProperty('NajdSaver.c%d' % i, c)
         if self._sun:
             self._shooting_star()
+        if self._wx_on:
+            self._weather_tick()
         if force or now.timestamp() - self._sky_at >= SKY_EVERY:
             self._sky_at = now.timestamp()
             self._place_sky(day_times(self.addon, now.date()), now)
@@ -171,6 +199,14 @@ class SaverWindow(xbmcgui.WindowXMLDialog):
             else:
                 lines = [city]
         lines += ['', '']
+        wx = self._wx_text()
+        if wx:            # حالة الجو والحرارة في آخر سطر تاريخ
+            if lines[1]:
+                lines[1] += '  •  ' + wx
+            elif lines[0]:
+                lines[1] = wx
+            else:
+                lines[0] = wx
         self.setProperty('NajdSaver.Date', lines[0])
         self.setProperty('NajdSaver.Date2', lines[1])
 
@@ -211,7 +247,9 @@ class SaverWindow(xbmcgui.WindowXMLDialog):
                 self.getControl(SUN_ID).setPosition(int(x - SUN_BOX / 2), int(y - SUN_BOX / 2))
                 glow = self.getControl(GLOW_ID)
                 glow.setPosition(int(x - GLOW_BOX / 2), int(y - GLOW_BOX / 2))
-                glow.setColorDiffuse('%02XFFFFFF' % int(255 * (0.95 - 0.65 * alt)))
+                dim = self._wx_dim()
+                glow.setColorDiffuse('%02XFFFFFF' % int(255 * (0.95 - 0.65 * alt) * dim))
+                self.getControl(SUN_ID).setColorDiffuse('%02XFFFFFF' % int(255 * dim))
             except Exception:
                 pass
         if self._sun:
@@ -230,13 +268,13 @@ class SaverWindow(xbmcgui.WindowXMLDialog):
                         try:
                             c = self.getControl(MOON_ID)
                             c.setPosition(int(x - MOON_BOX / 2), int(y - MOON_BOX / 2))
-                            c.setColorDiffuse('99FFFFFF' if sun_up else 'FFFFFFFF')   # pale by day
+                            c.setColorDiffuse('%02XFFFFFF' % int((0x99 if sun_up else 0xFF) * self._wx_dim()))
                         except Exception:
                             pass
                     break
         self.setProperty('NajdSaver.Sky', sky)
         self.setProperty('NajdSaver.Moon', moon)
-        self._stars = not sun_up
+        self._stars = not sun_up and self._wx_look()[4]   # الغيوم والمطر تغطي النجوم
         self.setProperty('NajdSaver.Stars', 'true' if self._stars else '')
 
     def _shooting_star(self):
@@ -271,6 +309,91 @@ class SaverWindow(xbmcgui.WindowXMLDialog):
     def _shoot_visible(self, on):
         try:
             self.getControl(SHOOT_ID).setVisible(on)
+        except Exception:
+            pass
+
+    # ------------------------------------------------------------------ حالة الجو
+    def _wx_look(self):
+        kind = (self._wx or {}).get('kind') if self._wx_on else None
+        return WX_LOOK.get(kind or 'clear', WX_LOOK['clear'])
+
+    def _wx_dim(self):
+        return int(self._wx_look()[3], 16) / 255.0
+
+    def _wx_text(self):
+        if not (self._wx_on and self._wx):
+            return ''
+        text = i18n.tr('wx_' + self._wx['kind'])
+        if self._wx.get('temp') is not None:
+            text += '  %d°' % self._wx['temp']
+        return text
+
+    def _weather_tick(self):
+        now = time.time()
+        wait = weather.REFRESH if self._wx else WX_RETRY
+        if not self._wx_busy and now - self._wx_at >= wait:
+            self._wx_fetch()
+        if (self._wx or {}).get('kind') == 'storm' and now >= self._flash_at and not self._stop.is_set():
+            self._flash_at = now + random.uniform(9, 30)
+            t = threading.Thread(target=self._flash)
+            t.daemon = True
+            t.start()
+
+    def _wx_fetch(self):
+        """الجلب في خيط جانبي، عشان الشاشة ما تتأخر لو النت بطيء."""
+        self._wx_busy = True
+        self._wx_at = time.time()
+        t = threading.Thread(target=self._wx_worker)
+        t.daemon = True
+        t.start()
+
+    def _wx_worker(self):
+        try:
+            a = self.addon
+            lat, lon, _tz = cities.resolve(_s(a, 'city', '0'), _s(a, 'latitude', '24.7136'),
+                                           _s(a, 'longitude', '46.6753'), _s(a, 'utc_offset', '3'))
+            cache = os.path.join(xbmcvfs.translatePath(a.getAddonInfo('profile')), 'weather.json')
+            data = weather.current(lat, lon, cache)
+            if self._stop.is_set():
+                return
+            if data or not self._wx:
+                self._wx = data
+            self._apply_wx(self._wx)
+            self._minute = None            # يحدّث سطر التاريخ بالحالة الجديدة
+            self._sky_at = 0               # ويعيد سطوع الشمس والقمر فورًا
+        except Exception as exc:
+            xbmc.log('[NajdPrayer] weather: %s' % exc, xbmc.LOGWARNING)
+        finally:
+            self._wx_busy = False
+
+    def _apply_wx(self, data):
+        look = self._wx_look()
+        veil, cloud, haze, _dim, _stars, clouds, rain, snow, hazy = look
+        try:
+            self.getControl(VEIL_ID).setColorDiffuse(veil)
+            for cid in CLOUD_IDS:
+                self.getControl(cid).setColorDiffuse(cloud)
+            self.getControl(HAZE_ID).setColorDiffuse(haze)
+        except Exception:
+            pass
+        self.setProperty('NajdSaver.WxClouds', 'true' if clouds else '')
+        self.setProperty('NajdSaver.WxRain', 'true' if rain == 'rain' else '')
+        self.setProperty('NajdSaver.WxDrizzle', 'true' if rain == 'drizzle' else '')
+        self.setProperty('NajdSaver.WxSnow', 'true' if snow else '')
+        self.setProperty('NajdSaver.WxHaze', 'true' if hazy else '')
+        self.setProperty('NajdSaver.Wx', (data or {}).get('kind', '') if self._wx_on else '')
+
+    def _flash(self):
+        """برق: ومضة أو ومضتين سريعة تغطي الشاشة."""
+        try:
+            c = self.getControl(FLASH_ID)
+            for peak in ((0xB0, 0.06), (0x50, 0.05), (0xE0, 0.08))[:random.choice((2, 3))]:
+                if self._stop.is_set():
+                    break
+                c.setColorDiffuse('%02XFFFFFF' % peak[0])
+                time.sleep(peak[1])
+                c.setColorDiffuse('00FFFFFF')
+                time.sleep(random.uniform(0.06, 0.18))
         except Exception:
             pass
 

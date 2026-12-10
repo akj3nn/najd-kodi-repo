@@ -898,3 +898,7 @@ msgstr "شينينغ"
 msgctxt "#33138"
 msgid "Urumqi"
 msgstr "أورومتشي"
+
+msgctxt "#32102"
+msgid "Live weather (rain, clouds, dust...) — needs internet"
+msgstr "حالة الجو الحالية (مطر، غيوم، غبار...) — تحتاج إنترنت"

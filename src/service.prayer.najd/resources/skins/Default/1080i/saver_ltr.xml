@@ -12,6 +12,42 @@
 <control type="image" id="19"><left>-2000</left><top>-2000</top><width>700</width><height>700</height><texture>modern/sunglow.png</texture><colordiffuse>00FFFFFF</colordiffuse><visible>String.StartsWith(Window.Property(NajdSaver.Sky),sun)</visible><animation effect="fade" start="80" end="100" time="5000" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation></control>
 <control type="image" id="20"><left>-2000</left><top>-2000</top><width>600</width><height>600</height><texture>modern/$INFO[Window.Property(NajdSaver.Sky)].png</texture><fadetime>4000</fadetime><visible>String.StartsWith(Window.Property(NajdSaver.Sky),sun)</visible></control>
 <control type="image" id="21"><left>-2000</left><top>-2000</top><width>300</width><height>300</height><texture>modern/moon_$INFO[Window.Property(NajdSaver.Moon)].png</texture><fadetime>3000</fadetime><visible>!String.IsEmpty(Window.Property(NajdSaver.Moon))</visible></control>
+<!-- حالة الجو: ستارة تغمّق السماء، ثم غيوم وضباب أو غبار ومطر وثلج وبرق، كلها تحت النص -->
+<control type="image" id="40"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>white.png</texture><colordiffuse>00000000</colordiffuse></control>
+<control type="group"><visible>String.IsEqual(Window.Property(NajdSaver.WxClouds),true)</visible><animation effect="fade" time="4000">VisibleChange</animation>
+<control type="group"><animation effect="slide" start="0,0" end="-1920,0" time="260000" condition="true" loop="true">Conditional</animation>
+<control type="image" id="411"><left>0</left><top>-40</top><width>1920</width><height>620</height><texture>modern/wx_clouds_a.png</texture></control>
+<control type="image" id="412"><left>1920</left><top>-40</top><width>1920</width><height>620</height><texture>modern/wx_clouds_a.png</texture></control>
+</control>
+<control type="group"><animation effect="slide" start="-1920,0" end="0,0" time="170000" condition="true" loop="true">Conditional</animation>
+<control type="image" id="413"><left>0</left><top>60</top><width>1920</width><height>620</height><texture>modern/wx_clouds_b.png</texture></control>
+<control type="image" id="414"><left>1920</left><top>60</top><width>1920</width><height>620</height><texture>modern/wx_clouds_b.png</texture></control>
+</control>
+</control>
+<control type="image" id="43"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>modern/wx_haze.png</texture><colordiffuse>00FFFFFF</colordiffuse><visible>String.IsEqual(Window.Property(NajdSaver.WxHaze),true)</visible><animation effect="fade" time="4000">VisibleChange</animation><animation effect="fade" start="100" end="70" time="7000" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation></control>
+<control type="group"><visible>String.IsEqual(Window.Property(NajdSaver.WxRain),true) | String.IsEqual(Window.Property(NajdSaver.WxDrizzle),true)</visible><animation effect="fade" time="2500">VisibleChange</animation>
+<control type="group"><animation effect="slide" start="0,0" end="0,1080" time="1100" condition="true" loop="true">Conditional</animation>
+<control type="image"><left>0</left><top>-1080</top><width>1920</width><height>1080</height><texture>modern/wx_rain_far.png</texture></control>
+<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>modern/wx_rain_far.png</texture></control>
+</control>
+</control>
+<control type="group"><visible>String.IsEqual(Window.Property(NajdSaver.WxRain),true)</visible><animation effect="fade" time="2500">VisibleChange</animation>
+<control type="group"><animation effect="slide" start="0,0" end="0,1080" time="650" condition="true" loop="true">Conditional</animation>
+<control type="image"><left>0</left><top>-1080</top><width>1920</width><height>1080</height><texture>modern/wx_rain_near.png</texture></control>
+<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>modern/wx_rain_near.png</texture></control>
+</control>
+</control>
+<control type="group"><visible>String.IsEqual(Window.Property(NajdSaver.WxSnow),true)</visible><animation effect="fade" time="3000">VisibleChange</animation><animation effect="slide" start="-30,0" end="30,0" time="5000" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation>
+<control type="group"><animation effect="slide" start="0,0" end="0,1080" time="16000" condition="true" loop="true">Conditional</animation>
+<control type="image"><left>0</left><top>-1080</top><width>1920</width><height>1080</height><texture>modern/wx_snow_far.png</texture></control>
+<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>modern/wx_snow_far.png</texture></control>
+</control>
+<control type="group"><animation effect="slide" start="0,0" end="0,1080" time="9000" condition="true" loop="true">Conditional</animation>
+<control type="image"><left>0</left><top>-1080</top><width>1920</width><height>1080</height><texture>modern/wx_snow_near.png</texture></control>
+<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>modern/wx_snow_near.png</texture></control>
+</control>
+</control>
+<control type="image" id="44"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>white.png</texture><colordiffuse>00FFFFFF</colordiffuse></control>
 <control type="group" id="100"><left>0</left><top>0</top>
 <control type="group"><visible>String.IsEqual(Window.Property(NajdSaver.Style),0)</visible>
 <control type="group"><top>320</top>
