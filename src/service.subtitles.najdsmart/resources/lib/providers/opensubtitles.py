@@ -99,6 +99,8 @@ def search(video, langs):
             'episode': fd.get('episode_number', ''),
             'downloads': a.get('download_count', 0),
             'ai': bool(a.get('ai_translated') or a.get('machine_translated')),
+            'note': str(a.get('comments') or '')[:400],
+            'trusted': bool(a.get('from_trusted')),
         })
     return out
 

@@ -303,6 +303,11 @@ def _ask_json(system, user, timeout=120):
                 res = _openai_call(pid, system, user, timeout)
             log('AI: answered by %s%s in %.1fs' % (name(pid), (' (%s)' % _model_ok[pid]) if pid in _model_ok
                                                    else '', time.time() - t0))
+            if pid != 'gemini':          # Gemini يُعدّ لكل نموذج داخل gemini.py
+                try:
+                    gemini.count('%s: %s' % (name(pid), _model_ok.get(pid, '')))
+                except Exception:
+                    pass
             return res, pid
         except (gemini.QuotaExhausted, gemini.RateLimited) as e:
             errors.append((pid, e))

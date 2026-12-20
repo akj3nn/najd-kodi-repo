@@ -326,6 +326,20 @@ def build_report_text():
                 ', '.join(p for p in ('gemini', 'deepseek', 'openai', 'claude', 'grok', 'openrouter',
                                       'groq', 'mistral') if a.getSetting(p + '_key')) or 'none',
                 a.getSetting('ai_order') or 'default'), '']
+    try:
+        from resources.lib import notices
+        old = notices.outdated()
+        if old:
+            head[0] += ' | ⚠ OUTDATED: latest is %s' % old[1]
+    except Exception:
+        pass
+    try:
+        from resources.lib import gemini
+        u = gemini.usage_lines()
+        if u:
+            head[-1:-1] = ['AI usage today: ' + ' | '.join(u)]
+    except Exception:
+        pass
     head += _subtitle_files_summary()
     if events:
         crashes = sum(1 for l in events if 'DID NOT CLOSE NORMALLY' in l)
@@ -383,6 +397,20 @@ def menu():
         report()
 
 
+def show_ai_usage():
+    """عداد استهلاك الذكاء الاصطناعي لليوم."""
+    from resources.lib import gemini
+    lines = gemini.usage_lines()
+    text = ['[B]استهلاك اليوم[/B]', '']
+    text += lines or ['لم يُستخدم الذكاء الاصطناعي اليوم بعد.']
+    text += ['', 'يتجدد الحد اليومي الساعة %s (بتوقيت جهازك).' % gemini.reset_time(), '',
+             '[COLOR grey]الأرقام من حساب نجد نفسه. إذا استعملت المفتاح نفسه في برنامج آخر فلن تظهر طلباته هنا، '
+             'لكن نجد يصحح الرقم تلقائياً عندما تخبره Google بانتهاء الحد.[/COLOR]',
+             '[COLOR grey]حد Gemini المجاني نحو 20 طلباً يومياً لكل نموذج، وعند نفاده يكمل نجد بـGemma '
+             '(14,400 طلب يومياً بنفس المفتاح) ثم بالمفاتيح الأخرى إن وُجدت.[/COLOR]']
+    DLG.textviewer('ترجمة نجد — الذكاء الاصطناعي', '\n'.join(text))
+
+
 if __name__ == '__main__':
     arg = sys.argv[1] if len(sys.argv) > 1 else ''
     if arg == 'osdsync':
@@ -416,6 +444,8 @@ if __name__ == '__main__':
     elif arg == 'groqqr':
         from resources.lib import connect
         connect.groq_qr()
+    elif arg == 'aiusage':
+        show_ai_usage()
     elif arg == 'keyform':
         from resources.lib import connect
         connect.key_form()

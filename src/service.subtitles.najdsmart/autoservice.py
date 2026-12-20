@@ -113,8 +113,24 @@ class Player(xbmc.Player):
     def setSubtitles(self, path):
         # Piers edition: a subtitle Najd sets is not an outside one to time
         from resources.lib import extwatch
+        self._wait_first_frame()
         extwatch.najd_set()
         xbmc.Player.setSubtitles(self, path)
+
+    def _wait_first_frame(self, limit=10.0):
+        """لا تُركّب الترجمة قبل ظهور أول صورة: تركيبها مبكراً يسبب شاشة سوداء في بعض أجهزة أندرويد."""
+        t0 = time.time()
+        while time.time() - t0 < limit:
+            try:
+                if not self.isPlayingVideo():
+                    return
+                if self.getTime() > 0.5 and xbmc.getCondVisibility('Player.HasVideo') and \
+                        not xbmc.getCondVisibility('Player.Caching'):
+                    return
+            except Exception:
+                return
+            if MONITOR[0] and MONITOR[0].waitForAbort(0.2):
+                return
 
     def onPlayBackStopped(self):
         set_status('')
@@ -235,12 +251,18 @@ class Player(xbmc.Player):
             if MONITOR[0].waitForAbort(3) or self.isPlayingVideo():
                 return None     # next episode already started: don't interrupt
             opts = ['مضبوط', 'تظهر قبل الكلام (متقدمة)', 'تظهر بعد الكلام (متأخرة)',
-                    'جزء منها فقط غير مضبوط', 'لم أنتبه']
-            codes = ['ok', 'early', 'late', 'part', 'skip']
+                    'جزء منها فقط غير مضبوط', 'لم أنتبه',
+                    '[COLOR grey]لا تسألني مرة أخرى (يمكن إرجاعه من الإعدادات)[/COLOR]']
+            codes = ['ok', 'early', 'late', 'part', 'skip', 'never']
             k = xbmcgui.Dialog().select('ترجمة نجد — كيف كان توقيت الترجمة؟', opts, autoclose=25000)
             if k < 0:
                 return None
             ans = codes[k]
+            if ans == 'never':
+                import xbmcaddon
+                xbmcaddon.Addon('service.subtitles.najdsmart').setSetting('ask_timing', 'false')
+                notify('لن يظهر هذا السؤال مرة أخرى ✓ (الإعدادات ← اسألني عن التوقيت)', seconds=5)
+                return None
             if ans == 'part':
                 w = xbmcgui.Dialog().select('أين تقريباً؟', ['البداية', 'المنتصف', 'النهاية', 'لا أدري'],
                                             autoclose=20000)
@@ -294,8 +316,19 @@ class Player(xbmc.Player):
                 xbmc.sleep(1000)
                 if not self.isPlayingVideo():
                     return
-            if xbmc.getCondVisibility('Player.Paused') or \
-                    xbmc.getCondVisibility('Window.IsActive(subtitlesearch)'):
+            # The Sinner S02E02: paused or still loading at 10 s, the search used to give up
+            # without a word. Now it waits (up to 3 min) for the video to really play.
+            waited = 0
+            while xbmc.getCondVisibility('Player.Paused') or xbmc.getCondVisibility('Player.Caching'):
+                if waited == 0:
+                    log('auto: video paused or loading — waiting before the search')
+                if waited >= 180 or MONITOR[0].waitForAbort(1) or not self.isPlayingVideo():
+                    log('auto: not searched — the video did not play within %d s' % waited)
+                    return
+                waited += 1
+            if xbmc.getCondVisibility('Window.IsActive(subtitlesearch)'):
+                # the viewer is choosing a subtitle by hand: his choice is kept
+                log('auto: not searched — the subtitle window is open (choice by hand)')
                 return
             path = self.getPlayingFile()
             if path == self.last_path:
@@ -531,6 +564,11 @@ if __name__ == '__main__':
         threading.Thread(target=whatsnew.maybe_show, args=(monitor, first_run), daemon=True).start()
     except Exception as e:
         log('what\'s new failed: %s' % e)
+    try:
+        from resources.lib import notices
+        threading.Thread(target=notices.run, args=(monitor, first_run), daemon=True).start()
+    except Exception as e:
+        log('notices failed: %s' % e)
     def ask_dexhub_key():
         """Piers edition (advice of Dex Hub's author): Dex Hub's AI key is
         used only after the user says yes - it spends that account's tokens.

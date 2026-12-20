@@ -118,6 +118,44 @@ def _group(name):
     return '' if g in ('dl', 'rip', 'ar', 'ara', 'arabic', 'en', 'eng') else g
 
 
+# ---- a subtitle taken from a streaming service (Snowfall: «ترجمة أصلية DSNP سحب») ----
+_AR_FOLD = str.maketrans({'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ة': 'ه', 'ى': 'ي', 'ـ': ''})
+_HARAKAT = re.compile('[\u064b-\u0652]')
+_OFFICIAL = re.compile(
+    r'(?<!\w)(?:ترجمه\s*(?:ال)?اصليه|الترجمه\s*الاصليه|(?:(?:ال)?ترجمه\s*)?(?:ال)?رسميه'
+    r'|retail|official|ripped|netflix\s*sub|disney\+?\s*sub)(?!\w)', re.I)
+_SERVICE = re.compile(
+    r'(?<!\w)(?:dsnp|nf|amzn|atvp|hmax|netflix|disney\+?|amazon|shahid|osn\+?|starzplay|tod|hbo'
+    r'|نتفلكس|نتفليكس|ديزني|امازون|شاهد|ابل\s*تي\s*في)(?!\w)', re.I)
+_RIP = re.compile(r'(?<!\w)(?:ال)?(?:مسحوب|سحب)\w*', re.I)     # «سحب» / «مسحوبة» / «سحبتها»
+_MACHINE = re.compile(
+    r'(?<!\w)(?:machine\s*translat\w*|google\s*translat\w*|ai\s*translat\w*|deepl'
+    r'|ترجمه\s*(?:ال)?الي\w*|ترجمه\s*قوقل|ترجمه\s*جوجل|بالذكاء\s*الاصطناعي)(?!\w)', re.I)
+
+
+def _fold(t):
+    return _HARAKAT.sub('', (t or '').translate(_AR_FOLD))
+
+
+def official(item):
+    """(bonus, why): a subtitle the uploader says was taken from a streaming service
+    (its text and timing are the service's own) beats fan subtitles; a machine one loses."""
+    note = _fold(item.get('note') or '')
+    names = _fold(' '.join([item.get('release') or ''] + list(item.get('releases') or [])))
+    if item.get('ai') or _MACHINE.search(note):
+        return -40.0, 'machine'
+    if _OFFICIAL.search(note):
+        return 45.0, 'official'          # «ترجمة أصلية» / «مسحوبة» / Retail in the note
+    if _RIP.search(note):
+        # «سحب» with a service named («تم السحب من نتفلكس») is sure; alone it is likely
+        return (45.0, 'official') if _SERVICE.search(note) else (30.0, 'ripped')
+    if _SERVICE.search(note):
+        return 12.0, 'service'           # the note names a service only (DSNP, NF...)
+    if re.search(r'(?<![a-z])(?:retail|official)(?![a-z])', names, re.I):
+        return 30.0, 'official'
+    return 0.0, ''
+
+
 def score(item, video):
     s = 0.0
     if item.get('hash_match'):
@@ -152,6 +190,17 @@ def score(item, video):
     s += best * 50 + (kind or 0.0)
     if item.get('provider') == 'subsource':
         s += 3                       # Arab translators are most active there: wins a tie
+    ob, why = official(item)
+    s += ob
+    if why:
+        item['why'] = why
+    if not v_plat and why != 'machine':
+        # the video's service is unknown (TorBox gives random names): a subtitle named
+        # after a service is still more likely the clean, official text
+        if any(release_tokens(r) & _PLATFORMS for r in (item.get('releases') or [item.get('release', '')])):
+            s += 4
+    if item.get('trusted'):
+        s += 3                       # OpenSubtitles: a trusted uploader
     # Piers edition: a subtitle made for another cut (Director's Cut vs Theatrical...) has
     # another timeline; prefer the same cut as the video, and never call it a release match
     try:
@@ -169,7 +218,7 @@ def score(item, video):
     if fit == 'match':
         s += 15
     elif fit == 'pack':
-        s -= 5
+        s -= 0 if ob > 0 else 5      # a whole-season file of an official subtitle is fine
     if item.get('hi'):
         s -= 2
     s += min(item.get('downloads', 0), 10000) / 2000.0
@@ -239,6 +288,10 @@ def search_all(video, langs, enabled=None):
                 % (len(results) - len(fit), ' '.join(words), ' | '.join(g[:70] for g in gone[:4])))
         results = fit
     results.sort(key=lambda x: -x['score'])
+    for it in results[:5]:
+        log('candidate %.1f %s %s%s%s' % (it['score'], it.get('provider'), (it.get('release') or '')[:70],
+                                          ' [%s]' % it['why'] if it.get('why') else '',
+                                          ' note: %s' % it['note'][:60] if it.get('note') else ''))
     return results
 
 

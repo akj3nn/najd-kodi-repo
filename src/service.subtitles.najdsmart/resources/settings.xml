@@ -44,6 +44,7 @@
         <setting id="openrouter" type="action" label="30041" help="30042"><level>0</level><data>RunScript(service.subtitles.najdsmart,openrouter)</data><control type="button" format="action"><close>true</close></control></setting>
         <setting id="groqqr" type="action" label="30043" help="30044"><level>0</level><data>RunScript(service.subtitles.najdsmart,groqqr)</data><control type="button" format="action"><close>true</close></control></setting>
         <setting id="keyform" type="action" label="30045" help="30046"><level>0</level><data>RunScript(service.subtitles.najdsmart,keyform)</data><control type="button" format="action"><close>true</close></control></setting>
+        <setting id="aiusage" type="action" label="30215" help="30216"><level>0</level><data>RunScript(service.subtitles.najdsmart,aiusage)</data><control type="button" format="action"><close>false</close></control></setting>
       </group>
       <group id="2" label="30047">
         <setting id="ai_fix" type="boolean" label="30048" help="30049"><level>0</level><default>true</default><control type="toggle"/></setting>

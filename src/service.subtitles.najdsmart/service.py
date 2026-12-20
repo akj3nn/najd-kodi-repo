@@ -84,8 +84,10 @@ def search(manual=None):
     for it in results[:80]:
         tag = it.get('source') or PROVIDER_LABEL.get(it['provider'], it['provider'])
         label2 = '[%s] %s' % (tag, it['release'] or '—')
-        if it.get('ai'):
+        if it.get('ai') or it.get('why') == 'machine':
             label2 += ' (آلية)'
+        elif it.get('why') in ('official', 'ripped'):
+            label2 = '[COLOR gold]★ أصلية[/COLOR] ' + label2
         if it.get('fit') == 'pack':
             label2 += ' (موسم كامل)'
         li = xbmcgui.ListItem(label=LANG_NAMES.get(it['lang'], it['lang']), label2=label2)

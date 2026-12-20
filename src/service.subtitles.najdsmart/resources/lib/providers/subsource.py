@@ -109,6 +109,9 @@ def search(video, langs):
                 'hash_match': False,
                 'episode': '',
                 'downloads': s.get('downloads', 0) or 0,
+                # the uploader's note: «ترجمة أصلية DSNP سحب» (Snowfall) lives only here
+                'note': str(s.get('commentary') or s.get('comment') or '')[:400],
+                'rating': s.get('rating'),
             })
     return out
 

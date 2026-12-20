@@ -321,13 +321,15 @@ def fix_cues(cues, rtl_mode='rle', remove_ads=True, remove_hi=False):
     n = len(cues)
     style = detect_style(cues)
     stats.update(style)
+    if remove_ads:
+        # الإعلانات وأسطر المترجمين: القوية من أي مكان، والمحتملة في أول وآخر 10 دقائق
+        from . import adfilter
+        for c in cues:
+            c.text = _clean_tags(c.text)
+        cues, stats['ads'] = adfilter.clean(cues)
+        n = len(cues)
     for idx, c in enumerate(cues):
         text = _clean_tags(c.text)
-        if remove_ads:
-            near_edge = idx < 8 or idx >= n - 8
-            if is_brand_ad(text) or (near_edge and (is_ad(text) or is_credit(text))):
-                stats['ads'] += 1
-                continue
         if remove_hi:
             text = _strip_hi(text)
             if not text.strip():

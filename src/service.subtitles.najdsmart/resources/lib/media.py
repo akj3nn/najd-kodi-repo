@@ -209,6 +209,8 @@ def current():
         'episode': il('VideoPlayer.Episode'),
         'imdb': '', 'tmdb': '', 'show_imdb': '', 'show_tmdb': '',
         'fps': 0.0, 'hash': None, 'size': 0, 'filename': '', 'duration': duration,
+        # سياق للذكاء الاصطناعي (النوع وملخص قصير)
+        'genre': il('VideoPlayer.Genre'), 'plot': (il('VideoPlayer.Plot') or '')[:400],
     }
     if tag is not None:
         try:
@@ -301,8 +303,67 @@ def current():
     if path and not path.startswith(('http', 'plugin://', 'pvr://', 'rtmp', 'stack://')):
         v['hash'], v['size'] = os_hash(path)
     v['is_episode'] = bool(v['tvshow'] and v['episode'])
-    log('video: %s' % {k: v[k] for k in v if k != 'path'})
+    if not (v['imdb'] or v['tmdb'] or v['show_imdb'] or v['show_tmdb']):
+        try:
+            found = lookup_imdb(v['tvshow'] if v['is_episode'] else v['title'], v['year'], v['is_episode'])
+        except Exception as e:
+            found = ''
+            log('IMDb lookup failed: %s' % e)
+        if found:
+            v['show_imdb' if v['is_episode'] else 'imdb'] = found
+            v['imdb_guessed'] = True
+    log('video: %s' % {k: v[k] for k in v if k not in ('path', 'plot', 'genre')})
     return v
+
+
+def _norm_title(t):
+    t = re.sub(r'&', ' and ', (t or '').lower())
+    t = re.sub(r"[^a-z0-9]+", ' ', t)
+    return re.sub(r'^the ', '', t.strip())
+
+
+def lookup_imdb(title, year, is_show):
+    """رقم IMDb بالاسم والسنة عندما لا يرسله المشغل (بحث IMDb العام، بلا مفتاح).
+    محافظ جداً: الاسم مطابق تماماً، والنوع (فيلم أو مسلسل) مطابق، والسنة مطابقة (±1) إن عُرفت؛
+    وبلا سنة لا يُقبل إلا إذا كان هناك تطابق واحد فقط. رقم خاطئ أسوأ من لا شيء."""
+    from .common import http, cache_get, cache_put
+    import urllib.parse as up
+    name = _norm_title(title)
+    if not name or not re.search(r'[a-z]{2}', name):
+        return ''
+    key = 'imdbq_%s_%s_%s.txt' % (re.sub(r'\W+', '_', name)[:60], year or '', 'tv' if is_show else 'mv')
+    c = cache_get(key, 30 * 86400)
+    if c is not None:
+        return c.decode('utf-8')
+    q = up.quote(name)
+    data = http('https://v3.sg.media-imdb.com/suggestion/x/%s.json' % q, timeout=8, retries=0)
+    hits = []
+    for d in data.get('d') or []:
+        iid, kind = d.get('id') or '', (d.get('qid') or '').lower()
+        if not iid.startswith('tt') or _norm_title(d.get('l')) != name:
+            continue
+        if is_show != kind.startswith(('tvseries', 'tvminiseries')):
+            continue
+        if not is_show and kind not in ('movie', 'tvmovie', 'video'):
+            continue
+        hits.append((iid, d.get('y')))
+    pick = ''
+    if year and str(year).isdigit():
+        for iid, y in hits:
+            if y and abs(int(y) - int(year)) <= 1:
+                pick = iid
+                break
+        if not pick and is_show:
+            # سنة الحلقة لا سنة المسلسل: يُقبل مسلسل واحد فقط بدأ قبلها
+            before = [iid for iid, y in hits if y and int(y) <= int(year)]
+            if len(before) == 1:
+                pick = before[0]
+    elif len(hits) == 1:
+        pick = hits[0][0]
+    cache_put(key, pick)
+    if pick:
+        log('IMDb by name: "%s" (%s) → %s' % (title, year or '-', pick))
+    return pick
 
 
 def is_arabic_code(code):

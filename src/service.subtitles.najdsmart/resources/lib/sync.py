@@ -167,9 +167,19 @@ def align(cues, ref_cues, local=True, min_quality=0.35, min_lift=1.6, local_min_
                 sm.append(_median(offs[max(0, k - 4):k + 5]))
             if any(sm):
                 cand = [Cue(c.start + o, c.end + o, c.text) for c, o in zip(out, sm)]
-                if _overlap(sorted(_intervals(cand)), b) > _overlap(sorted(a), b):
+                ov_g = _overlap(sorted(a), b)
+                ov_l = _overlap(sorted(_intervals(cand)), b)
+                n_fix = sum(1 for o in sm if o)
+                dur_g = min(sum(e - s for s, e in a), sum(e - s for s, e in b)) or 1
+                gain = (ov_l - ov_g) / float(dur_g)
+                # The Sinner S01E03/E07: 120 of 180 lines moved for a tiny gain and the
+                # result was late. Many moved lines must buy a clear gain, else the one
+                # global shift (which the whole file agrees on) is kept.
+                if n_fix > 0.3 * len(out) and gain < 0.04:
+                    g['local_rejected'] = n_fix
+                elif ov_l > ov_g:
                     out = cand
-                    g['local_fixes'] = sum(1 for o in sm if o)
+                    g['local_fixes'] = n_fix
         final = _overlap(sorted(_intervals(out)), b)
         dur = min(sum(e - s for s, e in _intervals(out)), sum(e - s for s, e in b)) or 1
         g['quality'] = final / float(dur)

@@ -385,6 +385,22 @@ def subtitle_broken(cues, video):
     gap = max((b[0] - a[1]) for a, b in zip(ends, ends[1:])) / 1000.0 if len(ends) > 1 else 0
     if gap > max(900, dur * 0.3):
         return 'فراغ %d دقيقة في وسطها' % int(gap / 60)
+    # تبدأ أسطر كثيرة بعد نهاية الفيديو: ترجمة لعمل أطول (فيلم آخر، أو حلقة مزدوجة)
+    late = sum(1 for c in cues if c.start / 1000.0 > dur * 1.12 + 120)
+    if late >= max(15, len(cues) * 0.08):
+        return 'فيها %d سطراً بعد نهاية الفيديو (لعمل أو نسخة أخرى)' % late
+    return ''
+
+
+def not_this_video(cues, emb, einfo):
+    """فحص ما بعد التنزيل بالترجمة المدمجة: الضبط فشل، وعدد الأسطر بعيد جداً عن المدمجة،
+    فالترجمة غالباً لعمل آخر. → السبب أو ''"""
+    if not emb or len(emb) < 50 or not cues:
+        return ''
+    q = einfo.get('quality') or 0
+    rel = len(cues) / float(len(emb))
+    if q < 0.5 and (rel < 0.45 or rel > 2.2):
+        return 'لا تطابق الترجمة المدمجة (%d سطراً مقابل %d، تطابق %d%%)' % (len(cues), len(emb), int(q * 100))
     return ''
 
 
@@ -437,6 +453,7 @@ def process(item, video, progress=None):
         gemini = False                   # فهرس نجد: the text is ready already — timing only
         log('index subtitle: AI text fix skipped')
     emb_ok = False
+    emb_weak = False                 # matched the subtitle inside the video, but loosely
     ref_used = False
     trusted = False
     if setting_bool('auto_sync', True):
@@ -449,7 +466,7 @@ def process(item, video, progress=None):
                 new, einfo = sync.align(cues, emb, local=setting_bool('local_sync', True), min_lift=1.4)
                 log('embedded sync: %s' % einfo)
                 trace.event(video, 'embedded: %s' % {k: einfo.get(k) for k in
-                                                     ('ratio', 'offset', 'quality', 'lift', 'local_fixes', 'reason')})
+                                                     ('ratio', 'offset', 'quality', 'lift', 'local_fixes', 'local_rejected', 'reason')})
                 try:      # both timelines, small, so a bad match can be replayed
                     trace.put(video, 'emb_data', {'sub': _pack([(c.start, c.end) for c in cues]),
                                                   'emb': _pack([(c.start, c.end) for c in emb])})
@@ -457,7 +474,21 @@ def process(item, video, progress=None):
                     pass
                 if new is not None:
                     cues, emb_ok = new, True
+                    # The Sinner: a loose match (low quality, or many lines it refused to
+                    # move) is checked once more on the film's sound in the background
+                    emb_weak = (einfo.get('quality') or 0) < 0.6 or bool(einfo.get('local_rejected'))
+                    if emb_weak:
+                        log('embedded match is loose (quality %.2f): timing checked on the sound too'
+                            % (einfo.get('quality') or 0))
                     summary.append('ضُبط التوقيت على الترجمة المدمجة في الفيديو ✓ (%s)' % sync.describe(einfo))
+                else:
+                    wrong = not_this_video(cues, emb, einfo)
+                    if wrong:
+                        log('subtitle does not match this video: %s' % wrong)
+                        trace.event(video, 'wrong work: %s' % wrong)
+                        if not progress:         # تلقائي: تُجرّب النتيجة التالية
+                            raise Exception('ترجمة لا تطابق هذا الفيديو: %s' % wrong)
+                        summary.append('تنبيه: قد تكون هذه الترجمة لعمل أو نسخة أخرى (%s)' % wrong)
         if emb_ok:
             # the film's own subtitle already gave the timing: nothing is downloaded from the
             # subtitle sites for a comparison (their daily downloads are kept for real subtitles)
@@ -563,7 +594,7 @@ def process(item, video, progress=None):
     if gemini and 'semantic' not in steps:
         steps.append('ai')
     if setting_bool('auto_sync', True) and setting_bool('auto_finetune', True) and not whisper_only and 'audio' not in steps \
-            and not emb_ok and not trusted:
+            and (not emb_ok or emb_weak) and not trusted:
         if not is_stream(video) and audio_possible(video):
             steps.append('finetune')
         elif is_stream(video) and setting_bool('stream_finetune', True) and finetune_possible(video):
@@ -976,7 +1007,7 @@ def _ref_do_slice(state, k, video, abort, step):
     for _attempt in range(2):
         for c, t in zip(cues, originals):
             c.text = t
-        n = ai.translate(cues, title=title, abort=abort, progress=step)
+        n = ai.translate(cues, title=title, abort=abort, progress=step, context=ai.context_for(video))
         if n >= len(cues) * 0.9:
             break
     got = [[c.start, c.end, c.text] for c in cues if arabic.ARABIC_RE.search(c.text)]
@@ -1187,56 +1218,80 @@ def _emb_next(state, dur, now, first=False):
         a, b = _emb_slice(cur, dur)
         if b - now < 4 * 60000:          # almost through this part: take the next one too
             pick.append(cur + 1)
+    elif not first and pick and _big_requests():
+        # الخلفية: ثلاثة أجزاء متتالية في طلب واحد لتوفير حد Gemini اليومي
+        k = pick[0]
+        while len(pick) < 3 and k + 1 in left:
+            k += 1
+            pick.append(k)
     return pick
+
+
+def _big_requests():
+    """Gemini (not the small Gemma fallback) answers first: few big requests save the daily limit."""
+    try:
+        from . import llm, gemini
+        av = llm.available()
+        return bool(av) and av[0] == 'gemini' and gemini.big_model_left()
+    except Exception:
+        return False
 
 
 def _emb_run_slices(state, ks, video, where, track, idx, remote, dur, is_ar, abort, step):
     from . import mkvcues, ai
     title = video.get('tvshow') or video.get('title') or ''
+    parts = []                      # (k, a, b, cues, originals)
     for j, k in enumerate(ks):
         a, b = _emb_slice(k, dur)
-        base = 100.0 * j / len(ks)
-        span = 100.0 / len(ks)
+        base = 40.0 * j / len(ks)
+        span = 40.0 / len(ks)
         step(base, 'استخراج الجزء %d من 10...' % (k + 1))
         try:
             lines = mkvcues.read_text(where, track, idx, workers=4 if remote else 2,
                                       timeout=240.0 if remote else 60.0, abort=abort, t_range=(a, b),
-                                      progress=lambda d, n: step(base + span * 0.4 * d / max(1, n),
-                                                                 'استخراج الجزء %d من 10 (%d/%d)...' % (k + 1, d, n)))
+                                      progress=lambda d, n, base=base, span=span, k=k: step(
+                                          base + span * d / max(1, n),
+                                          'استخراج الجزء %d من 10 (%d/%d)...' % (k + 1, d, n)))
         except mkvcues.MkvError as e:
             if 'aborted' in str(e):
                 raise
             raise Exception(_net_msg(e, 'تعذر استخراج الترجمة من الفيديو'))
         cues = [subtitle.Cue(s, e, t) for s, e, t in lines]
+        parts.append((k, a, b, cues, [c.text for c in cues]))
+    names = '، '.join(str(k + 1) for k in ks)
+    every = [c for p in parts for c in p[3]]
+    originals = [t for p in parts for t in p[4]]
+    if every and not is_ar:
+        step(40, 'ترجمة الجزء %s من 10 بالذكاء الاصطناعي...' % names)
+        n = 0
+        for attempt in range(2):          # the 2nd pass only asks for the missing lines (cached)
+            for c, t in zip(every, originals):
+                c.text = t
+            n = ai.translate(every, title=title, abort=abort, context=ai.context_for(video),
+                             progress=lambda d, t: step(40 + 60.0 * d / max(1, t),
+                                                        'ترجمة الجزء %s من 10 (%d/%d)...' % (names, d, t)))
+            if n >= len(every) * 0.95:
+                break
+    for k, a, b, cues, orig in parts:
         if cues and not is_ar:
-            step(base + span * 0.4, 'ترجمة الجزء %d من 10 بالذكاء الاصطناعي...' % (k + 1))
-            originals = [c.text for c in cues]
-            n = 0
-            for attempt in range(2):          # the 2nd pass only asks for the missing lines (cached)
-                for c, t in zip(cues, originals):
-                    c.text = t
-                n = ai.translate(cues, title=title, abort=abort,
-                                 progress=lambda d, t: step(base + span * (0.4 + 0.6 * d / max(1, t)),
-                                                            'ترجمة الجزء %d من 10 (%d/%d)...' % (k + 1, d, t)))
-                if n >= len(cues) * 0.95:
-                    break
+            n = sum(1 for c in cues if arabic.ARABIC_RE.search(c.text))
             complete = n >= len(cues) * 0.95
             cues = [c for c in cues if arabic.ARABIC_RE.search(c.text)]
             if not complete:
-                if n < len(originals) * 0.6:
+                if n < len(orig) * 0.6:
                     raise Exception('لم تكتمل ترجمة الجزء %d (%d من %d سطراً) — حاول مرة أخرى'
-                                    % (k + 1, n, len(originals)))
+                                    % (k + 1, n, len(orig)))
                 tries = state.setdefault('_tries', {})
                 tries[k] = tries.get(k, 0) + 1
-            if not complete and tries[k] < 3:
-                # keep what is translated (shown now), but leave the part open: the
-                # background job comes back to it and only the missing lines are asked again
-                state['lines'] = [l for l in state['lines'] if not (a <= l[0] < b)] + \
-                    [[c.start, c.end, c.text] for c in cues]
-                state['lines'].sort()
-                _emb_save(state)
-                log('embedded: part %d/10 only %d of %d lines — will finish it later' % (k + 1, n, len(originals)))
-                continue
+                if tries[k] < 3:
+                    # keep what is translated (shown now), but leave the part open: the
+                    # background job comes back to it and only the missing lines are asked again
+                    state['lines'] = [l for l in state['lines'] if not (a <= l[0] < b)] + \
+                        [[c.start, c.end, c.text] for c in cues]
+                    state['lines'].sort()
+                    _emb_save(state)
+                    log('embedded: part %d/10 only %d of %d lines — will finish it later' % (k + 1, n, len(orig)))
+                    continue
         state['lines'] = [l for l in state['lines'] if not (a <= l[0] < b)] + \
             [[c.start, c.end, c.text] for c in cues]
         state['lines'].sort()
@@ -2663,7 +2718,7 @@ def run_job(job, progress=None, abort=None, on_update=None, position=None):
                 log('semantic failed: %s' % e)
                 from . import gemini
                 if isinstance(e, gemini.QuotaExhausted):
-                    out.append('نفد حد الذكاء الاصطناعي اليوم — الترجمة تعمل بتوقيت الإنجليزية')
+                    out.append('نفد حد الذكاء الاصطناعي اليوم (يتجدد الساعة %s) — الترجمة تعمل بتوقيت الإنجليزية' % gemini.reset_time())
                     job = dict(job, steps=[st for st in job['steps'] if st not in ('semantic', 'ai')])
                 else:
                     job = dict(job, steps=[st for st in job['steps'] if st != 'semantic'] + ['ai'])
@@ -2687,7 +2742,8 @@ def run_job(job, progress=None, abort=None, on_update=None, position=None):
                               ['صُحّحت الأسطر التالية (%d سطراً) ويكتمل الباقي...' % n])
 
             n = ai.proofread(cues, title=job.get('title', ''), abort=abort, position=position,
-                             progress=ai_progress, on_partial=ai_partial)
+                             progress=ai_progress, on_partial=ai_partial,
+                             context=ai.context_for(job.get('video')))
             if n:
                 changed = True
                 out.append('تم تصحيح %d سطراً بالذكاء الاصطناعي' % n)
@@ -2699,7 +2755,7 @@ def run_job(job, progress=None, abort=None, on_update=None, position=None):
             log('AI failed: %s' % e)
             from . import gemini
             if isinstance(e, gemini.QuotaExhausted):
-                out.append('نفد حد الذكاء الاصطناعي اليوم — الترجمة تعمل دون تصحيح')
+                out.append('نفد حد الذكاء الاصطناعي اليوم (يتجدد الساعة %s) — الترجمة تعمل دون تصحيح' % gemini.reset_time())
             else:
                 out.append('مفتاح Gemini غير صحيح' if any(x in str(e) for x in ('no_key', '400', '403'))
                            else 'تعذر التصحيح بالذكاء الاصطناعي')

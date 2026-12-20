@@ -40,16 +40,55 @@ class AIError(Exception):
     pass
 
 
+def context_for(video):
+    """سياق العمل للذكاء الاصطناعي: النوع وملخص قصير من كودي (إن وُجدا)، ليترجم بدقة أكبر
+    ويعرف أن الأسماء أسماء شخصيات."""
+    if not video:
+        return ''
+    out = []
+    genre = (video.get('genre') or '').strip()
+    plot = re.sub(r'\s+', ' ', (video.get('plot') or '')).strip()
+    if genre:
+        out.append('نوع العمل: %s' % genre[:80])
+    if plot:
+        out.append('ملخص العمل: %s' % plot[:350])
+    if out:
+        out.append('أسماء الشخصيات والأماكن تبقى أسماء: تُكتب بالعربية كما تُنطق ولا يُترجم معناها.')
+    return '\n'.join(out)
+
+
+# ------------------------------------------------------------- أسطر تحتاج تصحيحاً
+_BROKEN = re.compile(r'(?:^|\s)[\u0621-\u064A](?:\s+[\u0621-\u064A]){2,}(?:\s|$)')   # حروف مقطعة: ا ل ب ي ت
+_MOJIBAKE = re.compile(u'[\u00d8\u00d9\u00c3\u00c2\ufffd]')                            # ترميز خاطئ: Ø§Ù„
+_LATIN_WORD = re.compile(r'[A-Za-z]{3,}')
+_LONG_WORD = re.compile(r'[\u0621-\u064A]{17,}')                                    # كلمات ملتصقة
+_LEAD_PUNCT = re.compile(r'^\s*[.,!?،؟]+\s*[\u0621-\u064A]')                       # علامة في أول السطر (اتجاه مقلوب)
+
+
+def needs_fix(text):
+    """هل في السطر خطأ ظاهر يستحق إرساله للذكاء الاصطناعي؟"""
+    t = text or ''
+    if not arabic.ARABIC_RE.search(t):
+        return False
+    return bool(_BROKEN.search(t) or _MOJIBAKE.search(t) or _LONG_WORD.search(t)
+                or _LEAD_PUNCT.search(t) or _LATIN_WORD.search(t))
+
+
+FULL_PROOFREAD_RATIO = 0.15    # أكثر من 15% أسطر فيها أخطاء: الملف كله يُصحّح (غالباً ترجمة آلية)
+
+
 _NO_THINK = [None]   # None = not tried yet, True = accepted, False = model refuses it
 
 
-def _call(api_key, model, items, context_title=''):
+def _call(api_key, model, items, context_title='', context=''):
     from . import llm
     user = ''
     if context_title:
         user += 'اسم العمل: %s\n' % context_title
+    if context:
+        user += context + '\n'
     user += json.dumps(items, ensure_ascii=False)
-    data, pid = llm.ask_json(SYSTEM_PROMPT, user)
+    data, pid = llm.ask_json(SYSTEM_PROMPT, user, timeout=180)
     return {int(d['i']): d['t'] for d in data if isinstance(d, dict) and 'i' in d and 't' in d}
 
 
@@ -97,8 +136,8 @@ def _apply(cues, texts, results):
     return changed
 
 
-def proofread(cues, title='', progress=None, batch=150, workers=2, abort=None,
-              position=None, on_partial=None):
+def proofread(cues, title='', progress=None, batch=None, workers=2, abort=None,
+              position=None, on_partial=None, context=''):
     """Correct cue texts with Gemini. Returns number of changed cues.
     position(): current playback time in ms — the lines you are about to see are
     corrected first, and on_partial(n) is called as soon as they are ready."""
@@ -107,7 +146,7 @@ def proofread(cues, title='', progress=None, batch=150, workers=2, abort=None,
         raise AIError('no_key')
     api_key, model = '', 'multi-names'      # the cache of older answers (that dropped names) is not reused
     if batch is None:
-        batch = llm.batch_for(250, 150)      # fewer, bigger requests on Gemini
+        batch = llm.batch_for(600, 150)      # الحلقة كلها تقريباً في طلب واحد على Gemini
 
     texts = [arabic.plain(c.text).replace('\n', ' | ') for c in cues]
     digest = hashlib.sha1(('\n'.join(texts) + model).encode('utf-8')).hexdigest()
@@ -125,9 +164,19 @@ def proofread(cues, title='', progress=None, batch=150, workers=2, abort=None,
     except Exception:
         now = 0
     from .semsync import plan_chunks
+    # ترجمة سليمة: لا نرسل إلا الأسطر التي فيها خطأ ظاهر (توفير لحد الذكاء الاصطناعي)
+    ar = [k for k in range(len(texts)) if arabic.ARABIC_RE.search(texts[k])]
+    flagged = set(k for k in ar if needs_fix(texts[k]))
+    only_flagged = len(flagged) < len(ar) * FULL_PROOFREAD_RATIO
+    if only_flagged:
+        log('AI proofread: %d of %d lines need it — sending only those' % (len(flagged), len(ar)))
+        if not flagged:
+            cache_put('ai_%s.json' % digest, json.dumps({}, ensure_ascii=False))
+            return 0
     chunks = []
     for ch in plan_chunks([c.start for c in cues], now, chunk=batch):
-        items = [{'i': k, 't': texts[k]} for k in ch if arabic.ARABIC_RE.search(texts[k])]
+        items = [{'i': k, 't': texts[k]} for k in ch if arabic.ARABIC_RE.search(texts[k])
+                 and (not only_flagged or k in flagged)]
         if items:
             chunks.append(items)
     results = {}
@@ -141,7 +190,7 @@ def proofread(cues, title='', progress=None, batch=150, workers=2, abort=None,
             return {}
         def attempt(items):
             try:
-                return _call(api_key, model, items, title)
+                return _call(api_key, model, items, title, context)
             except ValueError:                   # broken/cut JSON: halve and retry
                 if len(items) > 15:
                     h = len(items) // 2
@@ -204,21 +253,23 @@ TRANSLATE_PROMPT = (
 )
 
 
-def _tr_call(items, title):
+def _tr_call(items, title, context=''):
     from . import llm
     user = ('اسم العمل: %s\n' % title) if title else ''
+    if context:
+        user += context + '\n'
     user += json.dumps(items, ensure_ascii=False)
-    data, _pid = llm.ask_json(TRANSLATE_PROMPT, user, timeout=70)
+    data, _pid = llm.ask_json(TRANSLATE_PROMPT, user, timeout=70 if len(items) <= 200 else 180)
     return {int(d['i']): d['t'] for d in data if isinstance(d, dict) and 'i' in d and 't' in d}
 
 
-def translate(cues, title='', progress=None, batch=100, workers=3, abort=None):
+def translate(cues, title='', progress=None, batch=None, workers=3, abort=None, context=''):
     """Translate cue texts to Arabic in place. Returns the number of translated lines."""
     from . import llm
     if not llm.any_available():
         raise AIError('no_key')
     if batch is None:
-        batch = llm.batch_for(170, 70)       # one 10-minute part = one request on Gemini
+        batch = llm.batch_for(500, 70)       # عدة أجزاء معاً = طلب واحد على Gemini
     # a top-of-screen mark ({\\an8}) is not text: kept aside, put back after translating
     tops = [c.text.startswith('{\\an8}') for c in cues]
     texts = [arabic.plain(c.text[6:] if tops[k] else c.text).replace('\n', ' | ')
@@ -241,7 +292,7 @@ def translate(cues, title='', progress=None, batch=100, workers=3, abort=None):
             return {}
         def attempt(items):
             try:
-                r = _tr_call(items, title)
+                r = _tr_call(items, title, context)
             except ValueError:
                 if len(items) > 12:
                     h = len(items) // 2
@@ -252,7 +303,7 @@ def translate(cues, title='', progress=None, batch=100, workers=3, abort=None):
             missing = [it for it in items if it['i'] not in r]
             if missing and len(missing) < len(items):
                 try:
-                    r.update(_tr_call(missing, title))
+                    r.update(_tr_call(missing, title, context))
                 except Exception:
                     pass
             return r

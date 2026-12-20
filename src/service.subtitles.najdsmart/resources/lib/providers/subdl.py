@@ -28,6 +28,7 @@ def search(video, langs):
         'languages': ','.join(LANG[l] for l in langs if l in LANG),
         'subs_per_page': 30,
         'releases': 1,
+        'comment': 1,                    # the uploader's note (ترجمة أصلية / مسحوبة ...)
     }
     if video['is_episode']:
         params['type'] = 'tv'
@@ -84,6 +85,7 @@ def search(video, langs):
             'hash_match': False,
             'episode': s.get('episode') if not s.get('full_season') else '',
             'author': s.get('author') or '',
+            'note': str(s.get('comment') or '')[:400],
         })
     return out
 
